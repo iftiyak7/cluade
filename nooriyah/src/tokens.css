@@ -19,13 +19,15 @@
   --color-rule: oklch(88% 0.025 145); --color-field-edge: oklch(58% 0.045 155);
   --color-accent: var(--color-brand); --color-accent-deep: oklch(41% 0.095 160); --color-accent-ink: var(--color-white); --color-focus: oklch(38% 0.1 160);
   --color-lime-deep: oklch(71% 0.18 127); --color-lime-soft: oklch(94.5% 0.06 124); --color-on-lime-rule: oklch(63% 0.14 130);
-  --color-deep: oklch(32% 0.075 160); --color-on-deep: var(--color-white); --color-on-deep-2: oklch(96% 0.03 135); --color-deep-rule: oklch(62% 0.1 158);
+  --color-deep: var(--color-brand); --color-on-deep: var(--color-white); --color-on-deep-2: oklch(96% 0.03 135); --color-deep-rule: oklch(68% 0.12 150);
   --color-shelf: oklch(32% 0.075 160);
+  /* ক্রিম আর সোনালি NOORIYAH-এর নিজের ব্যানার থেকে নেওয়া */
+  --color-cream: oklch(95.5% 0.03 88); --color-cream-2: oklch(98.5% 0.012 88); --color-gold: oklch(84% 0.13 82);
   --color-wall-leaf: oklch(94.5% 0.06 124);
-  --color-veil: oklch(100% 0 0 / 0.55); --color-shade: oklch(25% 0.05 160 / 0.3); --color-scrim: oklch(20% 0.05 160 / 0.65);
+  --color-veil: oklch(100% 0 0 / 0.55); --color-shade: oklch(25% 0.05 160 / 0.28); --color-scrim: oklch(20% 0.05 160 / 0.65);
   --color-error: oklch(48% 0.18 27); --color-success: var(--color-brand);
 
   --font-display: "Anek Bangla", "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif; --font-body: var(--font-display); --font-outlier: var(--font-display);
-  --radius-card: 6px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: none;
+  --radius-card: 12px; --radius-big: 20px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: none;
   --tracking-display: 0;
 }

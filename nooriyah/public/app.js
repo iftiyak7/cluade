@@ -57,6 +57,44 @@
     b.t = setTimeout(() => b.classList.remove('done'), 1600);
   });
 
+  // ── হোমের স্লাইডার: আঙুলে সরে, নিজে থেকে বদলায়, ছুঁলে বা থামালে থামে ──
+  const box = $('[data-slider]');
+  if (box) {
+    const track = $('.track', box);
+    const slides = [...track.children];
+    const dots = $$('[data-dot]', box);
+    const hold = $('[data-hold]', box);
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    let at = 0; let busy = false; let timer;
+    $$('.arrow, .dots', box).forEach((x) => { x.hidden = false; });
+    const step = () => slides[1].offsetLeft - slides[0].offsetLeft;
+    const show = (i) => { at = i; dots.forEach((d, k) => (k === i ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current'))); };
+    const go = (i) => {
+      const n = (i + slides.length) % slides.length;
+      // শেষ থেকে প্রথমে ফেরার সময় সব স্লাইড পেরিয়ে দৌড়ায় না, সোজা চলে যায়
+      track.scrollTo({ left: n * step(), behavior: calm.matches || Math.abs(n - at) > 1 ? 'instant' : 'smooth' });
+      show(n);
+    };
+    track.addEventListener('scroll', () => { clearTimeout(track.t); track.t = setTimeout(() => show(Math.round(track.scrollLeft / step())), 90); }, { passive: true });
+    const held = (on) => {
+      box.toggleAttribute('data-held', on);
+      hold.setAttribute('aria-label', on ? 'স্লাইড চালু করুন' : 'স্লাইড থামান');
+    };
+    const tick = () => { if (!busy && !document.hidden && !box.hasAttribute('data-held')) go(at + 1); };
+    const restart = () => { clearInterval(timer); timer = setInterval(tick, 5500); };
+    box.addEventListener('pointerenter', () => { busy = true; });
+    box.addEventListener('pointerleave', () => { busy = false; restart(); });
+    box.addEventListener('focusin', (e) => { busy = e.target.matches(':focus-visible'); });
+    box.addEventListener('focusout', () => { busy = false; });
+    $$('[data-go]', box).forEach((b) => b.addEventListener('click', () => { go(at + Number(b.dataset.go)); restart(); }));
+    dots.forEach((d) => d.addEventListener('click', () => { go(Number(d.dataset.dot)); restart(); }));
+    hold.addEventListener('click', () => { held(!box.hasAttribute('data-held')); restart(); });
+    held(calm.matches);
+    restart();
+    // প্রথম ছবি আসার পরে বাকিগুলো আগেভাগে আনা, যাতে বদলানোর সময় ফাঁকা না দেখায়
+    addEventListener('load', () => setTimeout(() => $$('img[loading="lazy"]', track).forEach((i) => { i.loading = 'eager'; }), 1200));
+  }
+
   // ── দোকান পেজ: কোন তাকে আছি ────────────────
   const cats = $$('.catbar a');
   if (cats.length && 'IntersectionObserver' in window) {

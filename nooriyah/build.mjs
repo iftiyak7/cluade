@@ -34,6 +34,9 @@ const ICONS = {
   shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
   home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   phone: '<path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/>',
+  left: '<path d="m15 18-6-6 6-6"/>',
+  pause: '<path d="M10 5v14"/><path d="M15 5v14"/>',
+  play: '<path d="M8 5v14l11-7z"/>',
   right: '<path d="m9 18 6-6-6-6"/>',
   open: '<path d="M12 22v-9"/><path d="M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.66 1.66 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z"/><path d="M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13"/><path d="M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.64 1.64 0 0 0 1.63 0z"/>',
   shelf: '<path d="M3 21V3"/><path d="M21 21V3"/><path d="M3 11h18"/><path d="M3 20h18"/><path d="M8 11V6"/><path d="M12 11V6"/><path d="M16 20v-5"/>',
@@ -77,11 +80,13 @@ const addBtn = (p, s = defaultSize(p)) => (gone(p)
   ? `<a class="btn btn-line add-gone" href="${p.slug}.html">এলে জানান</a>`
   : `<button class="btn add" type="button" data-add="${p.slug}" data-size="${s.label}" aria-label="${p.name}, ${s.label} ব্যাগে রাখুন"><span class="add-go">ব্যাগে রাখুন</span><span class="add-ok">${icon('check')}রাখা হয়েছে</span></button>`);
 // ছোট ছবি (নাম-s.webp): কার্ড, ব্যাগ আর খোঁজার তালিকায়, যাতে ফোনে তাড়াতাড়ি আসে
+const WARM = new Set(['honey', 'gur', 'dates']); // এদের ছবির পেছনে ক্রিম রং, বাকিদের হালকা সবুজ
 const small = (p, s, eager) => img(`${picOf(p, s)}-s`, '', eager ? '' : 'loading="lazy"');
 const item = (p, { size, eager = false } = {}) => {
   const s = sizeOf(p, size);
-  return `<li class="card${gone(p) ? ' gone' : ''}">
-        <a class="cpic" href="${p.slug}.html" tabindex="-1" aria-hidden="true">${small(p, s, eager)}${gone(p) ? '<span class="badge badge-out">স্টকে নেই</span>' : ''}</a>
+  const off = s.was && s.price && !gone(p) ? s.was - s.price : 0;
+  return `<li class="card${gone(p) ? ' gone' : ''}"${WARM.has(p.cat) ? ' data-warm' : ''}>
+        <a class="cpic" href="${p.slug}.html" tabindex="-1" aria-hidden="true">${small(p, s, eager)}${gone(p) ? '<span class="badge badge-out">স্টকে নেই</span>' : off ? `<span class="badge">${taka(off)} ছাড়</span>` : ''}</a>
         <a class="pname" href="${p.slug}.html">${p.name}</a>
         ${gone(p) ? `<span class="price"><small>${s.label}</small><span class="gone-t">এখন স্টকে নেই</span></span>` : tagPrice(p, s, true)}
         ${addBtn(p, s)}
@@ -204,9 +209,10 @@ ${bar || `<nav class="thumbbar" aria-label="দ্রুত মেনু">
 ` };
 };
 
-const orderBand = `<section class="order" aria-labelledby="order-h">
-  <div class="container order-in">
-    <div>
+const orderBand = `<section class="order container" aria-labelledby="order-h">
+  <div class="order-in">
+    <img src="img/hero-900.webp" width="900" height="635" alt="" loading="lazy">
+    <div class="order-copy">
       <h2 id="order-h">ফোনেই অর্ডার করতে চান?</h2>
       <p>কল ধরি ${site.callHours}। WhatsApp-এ যেকোনো সময় লিখে রাখুন।</p>
     </div>
@@ -236,34 +242,64 @@ const row = (key) => {
   </div>
 </section>`;
 };
+// হোমের স্লাইডার। cut: ছবির বাঁ দিকের বাঁক (২৫৬০x১০৮৬ মাপে), ছবি: slide-নাম-p (ফোন), -1280, -2000
+const SLIDES = [
+  { pic: 'gur', slug: 'jhola-gur', href: 'shop.html#gur', h: 'শীতের রস, যশোরের গুড়', p: 'ঝোলা আর দানাদার, দুটোই আমাদের নিজেদের তত্ত্বাবধানে তৈরি।', go: 'গুড় দেখুন', alt: 'মাঠের ধারে কাঠের টেবিলে NOORIYAH ঝোলা গুড় আর দানাদার গুড়ের জার, পাশে রসের হাঁড়ি', cut: 'gur' },
+  { pic: 'oil', slug: 'mustard-oil', h: 'কাঠের ঘানির সরিষার তেল', p: 'দেশি সরিষার প্রথম চাপের তেল, JUST ল্যাবে পরীক্ষিত।', go: 'তেল নিন', alt: 'সরিষা ক্ষেতের সামনে NOORIYAH ৫ লিটার সরিষার তেল, পাশে সরিষার ফুল আর দানা', cut: 'oil' },
+  { pic: 'ajwa', slug: 'ajwa', h: 'আজওয়া খেজুর', p: 'ইফতার, নাস্তা আর মেহমানদারির জন্য।', go: 'খেজুর নিন', alt: 'কাঠের বাটিতে আজওয়া খেজুর', cut: 'ajwa' },
+  { pic: 'masala', slug: 'masala-combo', h: 'চার মসলা, এক কম্বো', p: 'হলুদ, ধনিয়া, মরিচ আর জিরা গুঁড়া একসাথে।', go: 'কম্বো নিন', alt: 'NOORIYAH হলুদ, ধনিয়া, মরিচ আর জিরা গুঁড়ার জার, সামনে গোটা মসলা', cut: 'ajwa' },
+  { pic: 'all', href: 'shop.html', h: 'আগে খুলে দেখুন, তারপর নিন', p: 'মধু, তেল, গুড়, মসলা: হাতে পেয়ে, দেখে, তারপর টাকা দিন।', go: 'সব পণ্য দেখুন', alt: 'NOORIYAH মরিচ গুঁড়া, কালোজিরা ফুলের মধু, সরিষার তেল, ঝোলা গুড় আর সুন্দরবনের মধু', cut: 'gur' },
+];
+const CUTS = {
+  gur: 'M1218 0C1204 15 1157 60 1136 90C1115 120 1102 151 1090 181C1078 211 1072 241 1064 271C1056 301 1052 332 1045 362C1038 392 1033 422 1024 452C1015 482 1002 513 990 543C978 573 963 603 954 633C945 663 939 694 936 724C933 754 934 784 936 814C938 844 942 875 948 905C954 935 965 965 975 995C985 1025 1004 1071 1010 1086',
+  oil: 'M1596 0C1575 15 1505 60 1470 90C1435 120 1409 151 1386 181C1363 211 1345 241 1330 271C1315 301 1304 332 1294 362C1284 392 1276 422 1268 452C1260 482 1253 513 1246 543C1239 573 1234 603 1228 633C1222 663 1216 694 1208 724C1200 754 1193 784 1180 814C1167 844 1153 875 1128 905C1103 935 1070 965 1030 995C990 1025 913 1071 890 1086',
+  ajwa: 'M1233 0C1219 15 1172 60 1151 90C1130 120 1115 151 1105 181C1095 211 1091 241 1090 271C1089 301 1090 332 1097 362C1104 392 1118 422 1131 452C1144 482 1166 513 1177 543C1188 573 1196 603 1197 633C1198 663 1189 694 1180 724C1171 754 1150 784 1141 814C1132 844 1125 875 1124 905C1123 935 1129 965 1135 995C1141 1025 1158 1071 1162 1086'
+};
+const slide = (s, i) => {
+  const p = s.slug && bySlug(s.slug);
+  const c = CUTS[s.cut];
+  return `<li class="slide" role="group" aria-roledescription="স্লাইড" aria-label="${bn(SLIDES.length)}টির ${bn(i + 1)} নম্বর">
+      <a class="slide-pic" href="${s.href || `${s.slug}.html`}" tabindex="-1"><picture><source media="(max-width: 47.99rem)" srcset="img/slide-${s.pic}-p.webp" width="840" height="580"><img src="img/slide-${s.pic}-1280.webp" srcset="img/slide-${s.pic}-1280.webp 1280w, img/slide-${s.pic}-2000.webp 2000w" sizes="(max-width: 90rem) 100vw, 1360px" width="1280" height="543" alt="${s.alt}"${i ? ' loading="lazy"' : ' fetchpriority="high"'}></picture></a>
+      <svg class="cut-w" viewBox="0 0 2560 1086" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="cut-edge" d="${c}"/><path class="cut-fill" d="${c}L-900 1086L-900 0Z"/></svg>
+      <svg class="cut-p" viewBox="0 0 400 48" preserveAspectRatio="none" aria-hidden="true"><path class="cut-edge" d="${i % 2 ? 'M0 34C70 48 130 8 220 14S340 44 400 22' : 'M0 18C60 2 130 40 220 34S330 6 400 24'}"/><path class="cut-fill" d="${i % 2 ? 'M0 34C70 48 130 8 220 14S340 44 400 22' : 'M0 18C60 2 130 40 220 34S330 6 400 24'}V49H0Z"/></svg>
+      <div class="slide-copy">
+        <h2>${s.h}</h2>
+        <p>${s.p}</p>
+        <div class="slide-buy">${p ? tagPrice(p) : ''}<a class="btn btn-lime" href="${s.href || `${s.slug}.html`}">${s.go}</a></div>
+      </div>
+    </li>`;
+};
+// স্লাইডারের নিচের দুটো ছোট ব্যানার
+const PROMOS = [
+  { slug: 'sukkari', pic: 'promo-sukkari', h: 'সুক্কারি মুফাত্তাল', p: 'নাস্তা, ইফতার আর মেহমানদারির জন্য', warm: true },
+  { slug: 'kalojira-oil', pic: 'promo-kalojira', h: 'কালোজিরা তেল', p: 'খাবারে, মধুর সাথে, চুলে ও ত্বকে' },
+];
+
 const home = page({
   file: 'index.html',
   title: 'NOORIYAH | যশোরে খাঁটি মধু, ঘানির সরিষার তেল ও খেজুর গুড়',
   desc: 'যশোরের জামরুলতলার দোকান NOORIYAH। মধু, কাঠের ঘানির সরিষার তেল, খেজুর গুড় ও মসলা। ডেলিভারিতে খুলে দেখে নিন, কথা না মিললে ১০ দিনে বদল বা টাকা ফেরত।',
-  head: '<link rel="preload" as="image" href="img/hero-900.webp" imagesrcset="img/hero-900.webp 900w, img/hero-1200.webp 1200w, img/hero-1600.webp 1700w" imagesizes="(max-width: 60rem) 100vw, 800px" fetchpriority="high">\n',
+  head: '<link rel="preload" as="image" href="img/slide-gur-p.webp" media="(max-width: 47.99rem)" fetchpriority="high">\n<link rel="preload" as="image" href="img/slide-gur-1280.webp" imagesrcset="img/slide-gur-1280.webp 1280w, img/slide-gur-2000.webp 2000w" imagesizes="(max-width: 90rem) 100vw, 1360px" media="(min-width: 48rem)" fetchpriority="high">\n',
   ld: [{ '@type': 'WebSite', url: site.url, name: site.name, inLanguage: 'bn' }],
-  body: `<section class="hero">
-  <div class="container hero-in">
-    <div class="hero-copy">
-      <h1>আগে <br class="wide">খুলে দেখুন, <br>তারপর নিন।</h1>
-      <p class="lead">যশোরের জামরুলতলা থেকে মধু, ঘানির তেল, গুড় ও মসলা। হাতে পেয়ে, দেখে, তারপর টাকা দিন।</p>
-      <div class="acts">
-        <a class="btn btn-main" href="shop.html">সব পণ্য দেখুন</a>
-        <a class="btn btn-line" href="${esc(wa('আসসালামু আলাইকুম, একটা কথা জানতে চাই।'))}">${waIcon}WhatsApp</a>
-      </div>
-    </div>
-    <figure class="hero-goods">
-      <img src="img/hero-900.webp" srcset="img/hero-900.webp 900w, img/hero-1200.webp 1200w, img/hero-1600.webp 1700w" sizes="(max-width: 60rem) 100vw, 800px" width="1700" height="1200" fetchpriority="high" alt="NOORIYAH-এর মরিচ গুঁড়া, কালোজিরা ফুলের মধু, ৫ লিটার সরিষার তেল, ঝোলা গুড় আর সুন্দরবনের মধু">
-    </figure>
+  body: `<section class="slider container" aria-roledescription="স্লাইডার" aria-label="এখনকার আয়োজন" data-slider>
+  <h1 class="visually-hidden">NOORIYAH: যশোরের মধু, ঘানির সরিষার তেল, খেজুর গুড় আর মসলা</h1>
+  <ul class="track" tabindex="-1">
+    ${SLIDES.map(slide).join('\n    ')}
+  </ul>
+  <button class="arrow arrow-prev" type="button" data-go="-1" aria-label="আগের স্লাইড" hidden>${icon('left')}</button>
+  <button class="arrow arrow-next" type="button" data-go="1" aria-label="পরের স্লাইড" hidden>${icon('right')}</button>
+  <div class="dots" hidden>
+    ${SLIDES.map((s, i) => `<button type="button" data-dot="${i}" aria-label="${bn(i + 1)} নম্বর স্লাইড: ${s.h}"${i ? '' : ' aria-current="true"'}></button>`).join('')}
+    <button class="hold" type="button" data-hold aria-label="স্লাইড থামান"><span class="on-play">${icon('pause')}</span><span class="on-hold">${icon('play')}</span></button>
   </div>
 </section>
 
 <section class="facts-bar" aria-label="যে চারটা কথা দিই">
   <ul class="container">
-    <li>${icon('lab')}<div><b>${bn(tested.length)}টি পণ্য ল্যাবে পরীক্ষিত</b><span>JUST: সরিষার তেল, চার রকম মধু</span></div></li>
     <li>${icon('cash')}<div><b>হাতে পেয়ে টাকা দিন</b><span>ক্যাশ অন ডেলিভারি</span></div></li>
     <li>${icon('truck')}<div><b>যশোর শহরে ${site.deliveryCharge.jashore ? taka(site.deliveryCharge.jashore) : 'ফ্রি ডেলিভারি'}</b><span>সারা দেশে ${bn(site.deliveryCharge.outside)} টাকা</span></div></li>
-    <li>${icon('shield')}<div><b>ভেজাল পেলে টাকা ফেরত</b><span>ডেলিভারির ১০ দিনের মধ্যে</span></div></li>
+    <li>${icon('shield')}<div><b>ভেজালে টাকা ফেরত</b><span>ডেলিভারির ১০ দিনের মধ্যে</span></div></li>
+    <li>${icon('lab')}<div><b>${bn(tested.length)}টি পণ্য ল্যাবে পরীক্ষিত</b><span>JUST: সরিষার তেল, চার রকম মধু</span></div></li>
   </ul>
 </section>
 
@@ -271,8 +307,8 @@ const home = page({
   <div class="container">
     <h2 id="cats-h">কী খুঁজছেন?</h2>
     <ul class="cats">
-      ${CATPICS.map(([id, pic]) => `<li><a href="shop.html#${id}"><span class="cpic">${img(`${pic}-s`, '')}</span>${cat(id).name}</a></li>`).join('\n      ')}
-      <li><a href="shop.html"><span class="cpic cat-all">${bn(products.length)}</span>সব পণ্য</a></li>
+      ${CATPICS.map(([id, pic]) => `<li${WARM.has(id) ? ' data-warm' : ''}><a href="shop.html#${id}"><span class="cpic">${img(`${pic}-s`, '')}</span>${cat(id).name}</a></li>`).join('\n      ')}
+      <li><a href="shop.html"><span class="cpic cat-all">${bn(products.length)}টা</span>সব পণ্য</a></li>
     </ul>
   </div>
 </section>
@@ -284,19 +320,11 @@ const home = page({
   </div>
 </section>
 
-${row('honey')}
-
-<section class="gur" aria-labelledby="gur-h">
-  <picture><source media="(max-width: 40rem)" srcset="img/gur-tall.webp">${img('gur-wide', 'খেজুর গাছে রসের হাঁড়ি, সামনে কাঠের টেবিলে এক বাটি ঝোলা গুড় আর দানাদার গুড়', 'loading="lazy"')}</picture>
-  <div class="container">
-    <h2 id="gur-h">শীতের রস, যশোরের গুড়</h2>
-    <p>এই শীত থেকে গুড় বানাচ্ছি নিজেরাই, রস সংগ্রহ থেকে প্যাকিং পর্যন্ত।</p>
-    <a class="btn btn-main" href="shop.html#gur">খেজুর গুড় দেখুন</a>
-  </div>
-  <div class="gur-jars">
-    ${inCat('gur').map((p) => `<a href="${p.slug}.html">${img(`${p.img}-s`, '', 'loading="lazy"')}<span class="jar-tag"><b>${p.name.replace('খেজুরের ', '')}</b>${defaultSize(p).label} ${taka(defaultSize(p).price)}</span></a>`).join('\n    ')}
-  </div>
+<section class="promos container" aria-label="আরও দেখুন">
+  ${PROMOS.map((x) => `<a class="promo"${x.warm ? ' data-warm' : ''} href="${x.slug}.html"><span class="promo-copy"><b>${x.h}</b><span>${x.p}</span>${tagPrice(bySlug(x.slug))}</span>${img(x.pic, '', 'loading="lazy"')}</a>`).join('\n  ')}
 </section>
+
+${row('honey')}
 
 ${row('kitchen')}
 
@@ -386,7 +414,7 @@ const productPage = (p) => {
     body: `<div class="container">
   <nav class="crumbs" aria-label="কোথায় আছেন"><ol><li><a href="shop.html">দোকান</a></li><li><a href="shop.html#${c.id}">${c.name}</a></li><li aria-current="page">${p.name}</li></ol></nav>
   <div class="prod">
-    <div class="prod-wall">
+    <div class="prod-wall"${WARM.has(p.cat) ? ' data-warm' : ''}>
       <span class="edge" aria-hidden="true"></span>
       <div class="stand">${img(picOf(p), `NOORIYAH ${p.name}`, `id="shot" style="--s:${highOf(p)}" fetchpriority="high"`)}</div>
     </div>
@@ -581,6 +609,7 @@ for (const p of pages) {
     if (f && !existsSync(join(out, f))) bad.push(`${p.file}: নেই: ${u}`);
     else if (h && !ids[f || p.file]?.has(h)) bad.push(`${p.file}: জায়গা নেই: ${u}`);
   }
+  for (const [, list] of p.html.matchAll(/srcset="([^"]+)"/g)) for (const u of list.split(',').map((x) => x.trim().split(' ')[0])) if (!existsSync(join(out, u))) bad.push(`${p.file}: ছবি নেই: ${u}`);
   if (/\[[ঀ-৿]/.test(p.html.replace(/<script[\s\S]*?<\/script>/g, ''))) bad.push(`${p.file}: ফাঁকা [বন্ধনী] রয়ে গেছে`);
   if (/undefined|\bNaN\b/.test(p.html)) bad.push(`${p.file}: undefined`);
 }
