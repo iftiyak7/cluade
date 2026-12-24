@@ -60,3 +60,4 @@ Start with [`docs/architecture.md`](docs/architecture.md) and [`docs/progress.md
 | `website/` | Bilingual static landing page + privacy policy |
 | `deploy/` | VPS install kit (Caddy + systemd), release bundle script |
 | `docs/` | Architecture, security, privacy, testing, release docs |
+| `adblock/` | Dhal: separate ad blocker app with its own Gradle build (see `adblock/README.md`) |
