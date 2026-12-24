@@ -58,7 +58,7 @@ function setup(f) {
   if (!editing && !$('.field.bad')) { try { const s = JSON.parse(localStorage.getItem(key) ?? 'null'); if (s && Date.now() - s.at < KEEP && (s.d.title || s.d.descr || s.thumbs.length)) {
     for (const [k, v] of Object.entries(s.d)) if (k !== 'photos' && el[k]) { if (el[k].type === 'checkbox') el[k].checked = true; else el[k].value = v; }
     if (Date.now() - s.at < 20 * 36e5) for (const [id, src] of s.thumbs) { const d = document.createElement('div'), im = new Image(); d.className = 'shot'; d.dataset.id = id; im.alt = ''; im.onerror = () => { d.remove(); sync(); }; im.src = src; d.append(im); add.before(d); buttons(d); }
-    own = !!el.title.value; showPrice(); sync(); toast(L('আগের লেখাটা ফিরিয়ে আনলাম', 'We brought back your earlier draft')); } } catch { localStorage.removeItem(key); } }
+    own = !!el.title.value; showPrice(); sync(); toast(L('আগের লেখাটা ফিরিয়ে আনলাম', 'We brought back your earlier draft')); } } catch { try { localStorage.removeItem(key); } catch { /* storage is switched off */ } } }
   shape(); fillAreas();
   f.addEventListener('input', () => { save(); }); f.addEventListener('change', (e) => { shape(); if (e.target.name === 'upazila') fillAreas(); nameIt(); save(); });
 
@@ -71,7 +71,7 @@ function setup(f) {
     need('phone', /^(\+?88)?01[3-9]\d{8}$/.test(latin(el.phone.value).replace(/[\s-]/g, '')), '১১ সংখ্যার মোবাইল নম্বর দিন', 'Enter an 11-digit mobile number');
     if (bad.length) { e.preventDefault(); el[bad[0]].focus(); return; }
     clearTimeout(timer); try { localStorage.removeItem(key); } catch { /* private mode */ }
-    setTimeout(() => { $('[data-submit]').disabled = true; });
+    setTimeout(() => { const b = $('[data-submit]'); if (b) b.disabled = true; });
   });
   addEventListener('pageshow', () => { $('[data-submit]').disabled = false; });
 }
