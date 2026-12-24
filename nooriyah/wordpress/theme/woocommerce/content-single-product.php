@@ -57,11 +57,12 @@ $alone  = 'simple' === $item['type'];
 				?>
 				<div class="now" aria-live="polite"><?php echo ! nr_own_form( $item ) ? '<span class="price">' . $product->get_price_html() . '</span>' : ( $s['in'] || $s['ask'] ? nr_price( $s ) : '<p class="ask">এখন স্টকে নেই</p>' ); ?></div>
 				<?php
+				echo nr_pre_line( $product );
 				// প্রতি সাইজ আলাদা পণ্য হলে সাইজের বোতাম সেই পণ্যের নিজের পেজে নিয়ে যায়
 				if ( $alone && ! $item['one'] ) {
 					echo '<div class="sizes" role="group" aria-label="সাইজ"><b class="sizes-h">সাইজ</b><div class="sizes-in">';
 					foreach ( $item['sizes'] as $x ) {
-						$inner = esc_html( $x['label'] ) . ( $x['in'] ? '' : '<small>স্টকে নেই</small>' );
+						$inner = esc_html( $x['label'] ) . ( $x['in'] ? ( isset( $x['pre'] ) && ! isset( $s['pre'] ) ? '<small>প্রি-অর্ডার</small>' : '' ) : '<small>স্টকে নেই</small>' );
 						echo '<a class="size size-link' . ( $x['in'] ? '' : ' off' ) . '" href="' . esc_url( $x['url'] ) . '"' . ( $x['id'] === $s['id'] ? ' aria-current="true"' : '' ) . "><span>$inner</span></a>";
 					}
 					echo '</div></div>';

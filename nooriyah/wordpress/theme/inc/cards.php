@@ -22,13 +22,15 @@ function nr_add_button( $item, $s ) {
 		return '<a class="btn add" href="' . esc_url( $s['url'] ) . '">দেখে নিন</a>';
 	}
 	$one = 'simple' === $item['type'];
+	$go  = isset( $s['pre'] ) ? 'প্রি-অর্ডার' : 'ব্যাগে রাখুন';
 	return sprintf(
-		'<a class="btn add button add_to_cart_button ajax_add_to_cart product_type_%s" href="%s" data-product_id="%d" data-product_sku="%s" data-quantity="1" rel="nofollow" aria-label="%s"><span class="add-go">ব্যাগে রাখুন</span><span class="add-ok">%sরাখা হয়েছে</span></a>',
+		'<a class="btn add button add_to_cart_button ajax_add_to_cart product_type_%s" href="%s" data-product_id="%d" data-product_sku="%s" data-quantity="1" rel="nofollow" aria-label="%s"><span class="add-go">%s</span><span class="add-ok">%sরাখা হয়েছে</span></a>',
 		$one ? 'simple' : 'variation',
 		esc_url( $one ? '?add-to-cart=' . $s['id'] : $s['url'] ),
 		$s['id'],
 		esc_attr( $s['sku'] ),
-		esc_attr( trim( "{$item['name']}, {$s['label']}", ', ' ) . ' ব্যাগে রাখুন' ),
+		esc_attr( trim( "{$item['name']}, {$s['label']}", ', ' ) . ( isset( $s['pre'] ) ? ' প্রি-অর্ডার করুন' : ' ব্যাগে রাখুন' ) ),
+		$go,
 		nr_icon( 'check' )
 	);
 }
@@ -40,6 +42,8 @@ function nr_card( $item, $eager = false ) {
 	$note = '';
 	if ( $item['gone'] ) {
 		$note = '<span class="badge badge-out">স্টকে নেই</span>';
+	} elseif ( isset( $s['pre'] ) ) {
+		$note = '<span class="badge badge-brand">প্রি-অর্ডার</span>';
 	} elseif ( $s['was'] ) {
 		$note = '<span class="badge">' . nr_taka( $s['was'] - $s['price'] ) . ' ছাড়</span>';
 	}

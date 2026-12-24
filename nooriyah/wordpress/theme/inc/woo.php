@@ -105,6 +105,7 @@ function nr_cart_message() {
 	foreach ( WC()->cart->get_cart() as $line ) {
 		$x      = nr_line_name( $line['data'] );
 		$name   = $x ? nr_t( $x[0], nr_english( $x[0] ) ) . ( $x[1] ? ', ' . nr_t( $x[1], nr_english( $x[1] ) ) : '' ) : $line['data']->get_name();
+		$name  .= null === nr_pre( $line['data'] ) ? '' : nr_t( ' (প্রি-অর্ডার)', ' (pre-order)' );
 		$rows[] = nr_bn( ++$i ) . ". $name × " . nr_bn( $line['quantity'] ) . ' = ' . nr_taka( $line['line_subtotal'] );
 	}
 	$ask = nr_t( [ 'পণ্যের দাম', 'নাম', 'ফোন', 'ঠিকানা' ], [ 'Subtotal', 'Name', 'Phone', 'Address' ] );
@@ -183,8 +184,17 @@ add_action( 'woocommerce_thankyou', function ( $id ) {
 	if ( ! $order || $order->has_status( 'failed' ) ) {
 		return;
 	}
-	$no = $order->get_order_number();
-	echo '<div class="next"><h2>এরপর</h2><p>ফোন বা WhatsApp-এ অর্ডার নিশ্চিত করব। পণ্য এলে ডেলিভারিকর্মীর সামনেই খুলে দেখে নিন, টাকা তার পরে।</p>'
+	$no   = $order->get_order_number();
+	$text = 'ফোন বা WhatsApp-এ অর্ডার নিশ্চিত করব। পণ্য এলে ডেলিভারিকর্মীর সামনেই খুলে দেখে নিন, টাকা তার পরে।';
+	if ( nr_bkash_order( $order ) ) {
+		$trx  = '<b>' . esc_html( $order->get_transaction_id() ) . '</b>';
+		$text = nr_t( "bKash-এর টাকা (TrxID $trx) মিলিয়ে দেখে ফোন বা WhatsApp-এ জানাব। পণ্য এলে ডেলিভারিকর্মীর সামনেই খুলে দেখে নিন।", "We will check the bKash payment (TrxID $trx) and tell you by phone or WhatsApp. When it arrives, open it in front of the delivery person." );
+	}
+	$pre = nr_order_pre( $order );
+	if ( null !== $pre ) {
+		$text .= '</p><p>' . esc_html( $pre ? nr_t( 'প্রি-অর্ডারের পণ্য ' . nr_pre_when( $pre ) . '।', 'Your pre-order ' . nr_pre_when( $pre ) . '.' ) : nr_t( 'প্রি-অর্ডারের পণ্য এলেই পাঠাব, তারিখ ফোনে জানাব।', 'Your pre-order ships as soon as it arrives. We will call you with the date.' ) );
+	}
+	echo '<div class="next"><h2>এরপর</h2><p>' . $text . '</p>'
 		. '<div class="acts"><a class="btn btn-main" href="' . esc_url( nr_wa( 'আসসালামু আলাইকুম, আমার অর্ডার নম্বর ' . nr_digits( $no ) . '।' ) ) . '">' . nr_known( 'wa' ) . 'অর্ডার নিয়ে কথা বলুন</a><a class="btn btn-line" href="' . esc_url( nr_shop_url() ) . '">আরও দেখুন</a></div></div>'; // phpcs:ignore
 }, 5 );
 

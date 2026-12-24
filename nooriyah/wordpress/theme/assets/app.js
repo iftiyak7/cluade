@@ -62,7 +62,7 @@
     b.classList.add('done');
     clearTimeout(b.t);
     b.t = setTimeout(() => b.classList.remove('done'), 1800);
-    const what = (b.getAttribute('aria-label') || '').replace(/ ব্যাগে রাখুন$/, '').replace(/^Add (.*) to cart$/, '$1');
+    const what = (b.getAttribute('aria-label') || '').replace(/ (?:ব্যাগে রাখুন|প্রি-অর্ডার করুন)$/, '').replace(/^Add (.*) to cart$/, '$1').replace(/^Pre-order /, '');
     say(t(`${what} ব্যাগে রাখা হয়েছে`, `${what} added to cart`));
   };
   /** WooCommerce-এর নিজের দরজা দিয়েই রাখে, তাই স্টক, Pixel আর অন্য প্লাগইনের নিয়ম আগের মতোই চলে। */
@@ -210,7 +210,9 @@
       $('[data-bb]')?.replaceChildren(line(many));
       const wa = $('[data-wa-one]', buy);
       const full = `${buy.dataset.name}${d.label ? ` (${d.label})` : ''}`;
-      if (wa) wa.href = NR.wa + encodeURIComponent(t(`আসসালামু আলাইকুম, ${full} ${bn(q)}টি নিতে চাই।`, `Assalamu alaikum, I would like to buy ${q} × ${full}.`));
+      if (wa) wa.href = NR.wa + encodeURIComponent('pre' in buy.dataset
+        ? t(`আসসালামু আলাইকুম, ${full} ${bn(q)}টি প্রি-অর্ডার করতে চাই।`, `Assalamu alaikum, I would like to pre-order ${q} × ${full}.`)
+        : t(`আসসালামু আলাইকুম, ${full} ${bn(q)}টি নিতে চাই।`, `Assalamu alaikum, I would like to buy ${q} × ${full}.`));
     };
     buy.addEventListener('change', (e) => { if (e.target !== select) paint(); });
     paint();
@@ -243,6 +245,20 @@
     shot.style.setProperty('--s', 100);
     shot.closest('.prod-wall').classList.toggle('photo', a.dataset.cut !== '1');
   }));
+
+  // bKash নম্বর কপি
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-copy]');
+    if (!b) return;
+    try {
+      await navigator.clipboard.writeText(b.dataset.copy);
+    } catch {
+      const box = el('textarea', { value: b.dataset.copy });
+      b.after(box); box.select(); document.execCommand('copy'); box.remove();
+    }
+    b.textContent = b.dataset.done;
+    say(b.dataset.done);
+  });
 
   // ── WooCommerce-এর নিজের পাতা: ব্যাগ আর চেকআউট ──
   if (jq()) {

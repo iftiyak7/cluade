@@ -13,7 +13,7 @@ function nr_catalog() {
 		return $now;
 	}
 	$now = get_option( 'nooriyah_catalog' );
-	if ( ! is_array( $now ) || ( $now['ver'] ?? '' ) !== NR_VER || $now['made'] < time() - HOUR_IN_SECONDS ) {
+	if ( ! is_array( $now ) || ( $now['ver'] ?? '' ) !== NR_VER || $now['made'] < time() - HOUR_IN_SECONDS || ( $now['day'] ?? '' ) !== current_time( 'Y-m-d' ) ) {
 		$now = nr_build_catalog();
 		update_option( 'nooriyah_catalog', $now, false );
 	}
@@ -59,6 +59,7 @@ function nr_size_amount( $label ) {
 function nr_size_row( $p, $label, $page ) {
 	$price = $p->get_price();
 	$was   = $p->get_regular_price();
+	$pre   = nr_pre( $p );
 	$price = '' === $price ? null : (float) wc_get_price_to_display( $p );
 	$was   = '' === $was ? 0 : (float) wc_get_price_to_display( $p, [ 'price' => $was ] );
 	return [
@@ -67,7 +68,8 @@ function nr_size_row( $p, $label, $page ) {
 		'label' => $label,
 		'price' => $price,
 		'was'   => null !== $price && $was > $price ? $was : 0,
-		'in'    => $p->is_in_stock() && $p->is_purchasable(),
+		'in'    => ( null !== $pre || $p->is_in_stock() ) && $p->is_purchasable(),
+		'pre'   => $pre,
 		'ask'   => null === $price && $p->is_in_stock(),
 		'image' => (int) $p->get_image_id(),
 		'sku'   => $p->get_sku(),
@@ -201,25 +203,31 @@ function nr_build_catalog( $ids = null ) {
 		return [ $a['gone'], $a['rank'] ] <=> [ $b['gone'], $b['rank'] ];
 	} );
 	nr_en( $en );
-	return [ 'ver' => NR_VER, 'made' => time(), 'items' => $items, 'map' => $map ];
+	return [ 'ver' => NR_VER, 'made' => time(), 'day' => current_time( 'Y-m-d' ), 'items' => $items, 'map' => $map ];
 }
 
 /** কার্ডে কোন সাইজ দেখাবে: WooCommerce-এর default, না হলে ডিজাইনের পছন্দ, না হলে স্টকে থাকা প্রথমটা। */
 function nr_pick( $item ) {
-	$first = null;
-	foreach ( $item['sizes'] as $i => $s ) {
-		if ( ! $s['in'] ) {
-			continue;
+	// হাতে থাকা সাইজ আগে, সব সাইজই প্রি-অর্ডারে থাকলে তবে সেগুলো
+	foreach ( [ false, true ] as $pre ) {
+		$first = null;
+		foreach ( $item['sizes'] as $i => $s ) {
+			if ( ! $s['in'] || $pre !== isset( $s['pre'] ) ) {
+				continue;
+			}
+			$first = null === $first ? $i : $first;
+			$match = $item['preset'] ? ! array_filter( $item['preset'], function ( $v, $a ) use ( $s ) {
+				return ( $s['attrs'][ "attribute_$a" ] ?? '' ) !== $v;
+			}, ARRAY_FILTER_USE_BOTH ) : $s['label'] === $item['want'];
+			if ( $match ) {
+				return $i;
+			}
 		}
-		$first = null === $first ? $i : $first;
-		$match = $item['preset'] ? ! array_filter( $item['preset'], function ( $v, $a ) use ( $s ) {
-			return ( $s['attrs'][ "attribute_$a" ] ?? '' ) !== $v;
-		}, ARRAY_FILTER_USE_BOTH ) : $s['label'] === $item['want'];
-		if ( $match ) {
-			return $i;
+		if ( null !== $first ) {
+			return $first;
 		}
 	}
-	return $first ?? 0;
+	return 0;
 }
 
 /** পণ্যের নম্বর (বা সাইজের নম্বর) থেকে তার কার্ড। 'at' হলো ওই পণ্যের সাইজ। */

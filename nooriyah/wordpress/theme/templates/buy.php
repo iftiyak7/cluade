@@ -8,14 +8,15 @@ global $product;
 $item = $args['item'];
 $s    = $args['s'];
 $many = 'variable' === $item['type'];
-$data = '';
+$data = isset( $s['pre'] ) ? ' data-pre' : '';
+$want = isset( $s['pre'] ) ? 'প্রি-অর্ডার করতে চাই' : 'নিতে চাই';
 if ( $many ) {
 	$attr = array_key_first( $s['attrs'] );
 	$rows = [];
 	foreach ( $item['sizes'] as $x ) {
 		$rows[] = [ 'variation_id' => $x['id'], 'attributes' => $x['attrs'], 'display_price' => $x['price'], 'display_regular_price' => $x['was'] ?: $x['price'], 'is_in_stock' => $x['in'], 'is_purchasable' => $x['in'], 'variation_is_active' => $x['in'], 'variation_is_visible' => true, 'price_html' => '', 'availability_html' => '', 'variation_description' => '', 'sku' => $x['sku'], 'image' => false, 'min_qty' => 1, 'max_qty' => '' ];
 	}
-	$data = ' data-product_id="' . $product->get_id() . '" data-product_variations="' . wc_esc_json( wp_json_encode( $rows ) ) . '"';
+	$data .= ' data-product_id="' . $product->get_id() . '" data-product_variations="' . wc_esc_json( wp_json_encode( $rows ) ) . '"';
 }
 do_action( 'woocommerce_before_add_to_cart_form' );
 // phpcs:disable WordPress.Security.EscapeOutput
@@ -39,7 +40,7 @@ do_action( 'woocommerce_before_add_to_cart_form' );
 	<div class="buy-row">
 		<?php woocommerce_quantity_input( [ 'min_value' => 1, 'max_value' => $product->get_max_purchase_quantity(), 'input_value' => 1 ] ); ?>
 		<button type="submit" class="btn btn-main single_add_to_cart_button button alt"<?php echo $many ? '' : ' name="add-to-cart" value="' . (int) $product->get_id() . '"'; ?>><?php echo esc_html( $product->single_add_to_cart_text() ); ?></button>
-		<a class="btn btn-line" data-wa-one href="<?php echo esc_url( nr_wa( "আসসালামু আলাইকুম, {$args['full']} নিতে চাই।" ) ); ?>"><?php echo nr_known( 'wa' ); ?>WhatsApp-এ নিন</a>
+		<a class="btn btn-line" data-wa-one href="<?php echo esc_url( nr_wa( "আসসালামু আলাইকুম, {$args['full']} {$want}।" ) ); ?>"><?php echo nr_known( 'wa' ); ?>WhatsApp-এ নিন</a>
 	</div>
 	<?php if ( $many ) : // script ছাড়া নম্বর খালি থাকে, তখন inc/woo.php সাইজ দেখে মিলিয়ে দেয় ?>
 	<input type="hidden" name="add-to-cart" value="<?php echo (int) $product->get_id(); ?>">

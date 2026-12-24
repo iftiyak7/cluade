@@ -43,7 +43,7 @@ $nr_bar = nr_buybar_item();
 	</div>
 </footer>
 <?php if ( $nr_bar ) : ?>
-<div class="buybar"><p data-bb><?php echo nr_price( $nr_bar['sizes'][ $nr_bar['at'] ] ); // phpcs:ignore ?></p><button class="btn btn-main" type="submit" form="nr-buy" data-buy-now<?php echo 'simple' === $nr_bar['type'] ? ' name="add-to-cart" value="' . (int) $nr_bar['sizes'][ $nr_bar['at'] ]['id'] . '"' : ''; ?>>ব্যাগে রাখুন</button></div>
+<div class="buybar"><p data-bb><?php echo nr_price( $nr_bar['sizes'][ $nr_bar['at'] ] ); // phpcs:ignore ?></p><button class="btn btn-main" type="submit" form="nr-buy" data-buy-now<?php echo 'simple' === $nr_bar['type'] ? ' name="add-to-cart" value="' . (int) $nr_bar['sizes'][ $nr_bar['at'] ]['id'] . '"' : ''; ?>><?php echo isset( $nr_bar['sizes'][ $nr_bar['at'] ]['pre'] ) ? 'প্রি-অর্ডার করুন' : 'ব্যাগে রাখুন'; ?></button></div>
 <?php else : ?>
 <nav class="thumbbar" aria-label="দ্রুত মেনু">
 	<a href="<?php echo esc_url( home_url( '/' ) ); ?>"<?php echo is_front_page() ? ' aria-current="page"' : ''; ?>><?php echo nr_icon( 'home' ); // phpcs:ignore ?>হোম</a>

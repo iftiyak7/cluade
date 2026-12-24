@@ -21,7 +21,9 @@ add_action( 'woocommerce_product_data_panels', function () {
 	woocommerce_wp_text_input( [ 'id' => '_nooriyah_family', 'label' => 'একই পণ্যের নাম', 'placeholder' => ! empty( $k['size'] ) ? $text['name'] : '', 'description' => 'এক পণ্যের কয়েক সাইজ যদি আলাদা আলাদা পণ্য হিসেবে থাকে, সবগুলোতে হুবহু একই নাম দিন। তখন দোকানে এক কার্ডে দেখাবে।' ] );
 	woocommerce_wp_text_input( [ 'id' => '_nooriyah_size', 'label' => 'সাইজ', 'placeholder' => $k['size'] ?? '৫০০ গ্রাম', 'description' => 'শুধু Simple product-এর জন্য।' ] );
 	woocommerce_wp_select( [ 'id' => '_nooriyah_lab', 'label' => 'ল্যাবে পরীক্ষিত', 'options' => [ '' => empty( $text['lab'] ) ? 'না' : 'হ্যাঁ (আগে থেকে)', 'yes' => 'হ্যাঁ, রিপোর্ট আছে', 'no' => 'না' ], 'description' => 'শুধু রিপোর্ট হাতে থাকলে "হ্যাঁ" দিন।' ] );
-	echo '</div><div class="options_group">';
+	echo '</div>';
+	nr_pre_fields( $post->ID );
+	echo '<div class="options_group">';
 	foreach ( nr_fact_names() as $f => $label ) {
 		woocommerce_wp_textarea_input( [ 'id' => "_nooriyah_$f", 'label' => $label, 'rows' => 2, 'description' => $hint( $text['facts'][ $f ] ?? '' ) ] );
 	}
@@ -38,6 +40,7 @@ add_action( 'woocommerce_product_data_panels', function () {
 } );
 add_action( 'woocommerce_admin_process_product_object', function ( $p ) {
 	// nonce আর অনুমতি WooCommerce আগেই দেখে নেয়
+	nr_pre_save( $p );
 	foreach ( array_merge( [ 'family', 'size', 'lab', 'find', 'en_name', 'en_short', 'en_more' ], array_keys( nr_fact_names() ) ) as $f ) {
 		if ( isset( $_POST[ "_nooriyah_$f" ] ) ) { // phpcs:ignore
 			$v = sanitize_textarea_field( wp_unslash( $_POST[ "_nooriyah_$f" ] ) ); // phpcs:ignore
@@ -214,6 +217,18 @@ function nr_setup_page() {
 	}
 	$row( $rates ? 'yes' : 'todo', 'ডেলিভারি চার্জ', $rates ? 'WooCommerce-এ যেমন আছে তেমনই। পেজের লেখাটা (' . esc_html( nr_charge_line() ) . ') বদলাতে Customize।' : 'কোনো চার্জ সেট করা নেই: ' . $link( 'admin.php?page=wc-settings&tab=shipping', 'WooCommerce > Settings > Shipping' ) . '।' );
 
+	$bk  = WC()->payment_gateways()->payment_gateways()['nooriyah_bkash'] ?? null;
+	$set = $link( 'admin.php?page=wc-settings&tab=checkout&section=nooriyah_bkash', 'bKash-এর সেটিং' );
+	if ( $bk ) {
+		$row( ! $bk->number ? 'todo' : ( 'yes' === $bk->enabled ? 'yes' : 'info' ), 'bKash পেমেন্ট', ! $bk->number ? "আপনার bKash নম্বর দেওয়া নেই, তাই চেকআউটে দেখাচ্ছে না। $set খুলে নম্বর লিখুন।" : ( 'yes' === $bk->enabled ? 'চালু। ক্রেতা ' . esc_html( $bk->number ) . ' নম্বরে ' . esc_html( $bk->kind ) . " করবেন। নম্বরটা ঠিক আছে তো? $set" : "বন্ধ আছে। $set" ) );
+	}
+	$pre = array_filter( nr_items(), function ( $i ) {
+		return array_filter( array_column( $i['sizes'], 'pre' ), 'is_string' );
+	} );
+	if ( $pre ) {
+		$row( 'info', 'প্রি-অর্ডার চলছে', esc_html( implode( ', ', wp_list_pluck( $pre, 'name' ) ) ) );
+	}
+
 	$h = nr_check_home();
 	if ( isset( $h['error'] ) ) {
 		$row( 'info', 'পেজ cache', 'সার্ভার নিজের হোম খুলতে পারেনি, তাই দেখা গেল না: ' . esc_html( $h['error'] ) );
@@ -241,6 +256,9 @@ function nr_setup_page() {
 			$old[] = esc_html( $why );
 		}
 	}
+	if ( preg_grep( '~^yith-(?:woocommerce-)?pre-order~', (array) get_option( 'active_plugins' ) ) ) {
+		$old[] = 'YITH Pre-Order: প্রি-অর্ডার থিমেই আছে, দুটো একসাথে চালাবেন না';
+	}
 	if ( $old ) {
 		$pages = get_posts( [ 'post_type' => 'page', 'post_status' => 'publish', 'numberposts' => 30, 'meta_key' => '_elementor_edit_mode', 'meta_value' => 'builder' ] );
 		$row( 'info', 'যেগুলো আর না-ও লাগতে পারে', implode( '<br>', $old ) . '<br>আগে staging-এ বন্ধ করে দেখুন।' . ( $pages ? ' এখন Elementor-এ বানানো পেজ: ' . esc_html( implode( ', ', wp_list_pluck( $pages, 'post_title' ) ) ) . '।' : '' ) );
@@ -263,6 +281,8 @@ function nr_setup_page() {
 		'হোমের স্লাইড আর ব্যানার' => 'Appearance > Customize > NOORIYAH।',
 		'পণ্যের English নাম আর লেখা' => 'Products > পণ্য > Product data-তে "NOORIYAH" ট্যাব।',
 		'বাকি English লেখা' => 'এই পেজের "English ভার্সন" অংশে।',
+		'প্রি-অর্ডার' => 'Products > পণ্য > Product data-তে "NOORIYAH" ট্যাব: টিক দিন আর তারিখ বসান।',
+		'bKash নম্বর' => 'WooCommerce > Settings > Payments > bKash।',
 		'"বেশি বিক্রি হচ্ছে"' => 'নিজে থেকেই: যেগুলো সত্যিই বেশি বিক্রি হয়েছে।',
 		'ডেলিভারি চার্জ' => 'WooCommerce > Settings > Shipping। পেজের লেখাটা Customize-এ।',
 	] as $what => $where ) {
