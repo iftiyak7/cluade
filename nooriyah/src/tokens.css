@@ -4,12 +4,12 @@
   color-scheme: light;
   --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
   --text-xs: 0.8125rem; --text-sm: 0.9375rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
-  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 4rem); --text-display: clamp(2.75rem, 5vw + 1rem, 5.5rem);
-  --text-section: clamp(2rem, 2.5vw + 1rem, 3.25rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --text-display-s: clamp(1.75rem, 2.4vw + 1rem, 3.25rem); --text-display: clamp(2.125rem, 4.6vw + 0.75rem, 5rem);
+  --text-section: clamp(1.5rem, 1.5vw + 1.05rem, 2.375rem); --text-title: clamp(1.125rem, 0.5vw + 0.95rem, 1.375rem); --text-lead: clamp(1.0625rem, 0.4vw + 0.95rem, 1.3125rem);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
-  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 116px; --section-gap-l: 168px;
-  --banner-height: 76px;
+  --container: 1360px; --gutter: 16px; --gap-columns: 12px; --section-gap: 40px;
+  --banner-height: 60px; --bar-height: 62px; --safe: env(safe-area-inset-bottom, 0px);
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
 
   /* লোগোর তিন রং: #09784e, #97ca3d আর সাদা। বাকি সব এদের হালকা বা গাঢ় রূপ। */
@@ -21,7 +21,7 @@
   --color-lime-deep: oklch(71% 0.18 127); --color-lime-soft: oklch(94.5% 0.06 124); --color-on-lime-rule: oklch(63% 0.14 130);
   --color-deep: oklch(32% 0.075 160); --color-on-deep: var(--color-white); --color-on-deep-2: oklch(96% 0.03 135); --color-deep-rule: oklch(62% 0.1 158);
   --color-shelf: oklch(32% 0.075 160);
-  --color-wall-leaf: oklch(94.5% 0.06 124); --color-wall-mint: oklch(93% 0.032 155);
+  --color-wall-leaf: oklch(94.5% 0.06 124);
   --color-veil: oklch(100% 0 0 / 0.55); --color-shade: oklch(25% 0.05 160 / 0.3); --color-scrim: oklch(20% 0.05 160 / 0.65);
   --color-error: oklch(48% 0.18 27); --color-success: var(--color-brand);
 

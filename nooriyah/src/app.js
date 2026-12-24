@@ -94,8 +94,7 @@
     });
   };
   const pic = (p, src = p.img) => {
-    const box = el('span', { className: 'pic' }, el('img', { src: `img/${src}.webp`, alt: '', loading: 'lazy' }));
-    box.dataset.wall = p.wall;
+    const box = el('span', { className: 'pic' }, el('img', { src: `img/${src}-s.webp`, alt: '', loading: 'lazy' }));
     return box;
   };
   const from = (p) => {
@@ -157,10 +156,12 @@
       const now = $('.now', buy);
       if (p.stock === false) return;
       if (price) {
-        const line = el('p', { className: 'price' }, taka(price * q));
+        const line = el('span', { className: 'price' }, el('small', { textContent: q > 1 ? `${z}, ${bn(q)}টি, প্রতিটি ${taka(price)}` : z }), el('b', { textContent: taka(price * q) }));
         if (was) line.append(' ', el('s', { textContent: taka(was * q) }));
-        line.append(el('small', { textContent: q > 1 ? `${z}, ${bn(q)}টি, প্রতিটি ${taka(price)}` : z }));
         now.replaceChildren(line);
+        const short = line.cloneNode(true);
+        $('small', short).textContent = q > 1 ? `${z}, ${bn(q)}টি` : z;
+        $('[data-bb]')?.replaceChildren(short);
       } else {
         now.replaceChildren(el('p', { className: 'ask' }, `${z}: দাম WhatsApp-এ জানিয়ে দেব`));
       }
@@ -169,10 +170,11 @@
     };
     $('[data-qty]', buy)?.replaceWith(stepper(1, (n) => { q = n; paint(); }, 'পরিমাণ'));
     $$('input[name="size"]', buy).forEach((i) => i.addEventListener('change', paint));
-    $('[data-put]', buy)?.addEventListener('click', () => {
+    $$('[data-put]').forEach((b) => b.addEventListener('click', () => {
       addLine(slug, size(), q);
+      $('[data-bb]')?.replaceChildren(el('a', { className: 'bb-link', href: 'bag.html', textContent: 'রাখা হয়েছে, ব্যাগ দেখুন' }));
       $('.said', buy).replaceChildren('ব্যাগে রাখা হয়েছে। ', el('a', { href: 'bag.html', textContent: 'ব্যাগ দেখুন' }));
-    });
+    }));
     paint();
   }
 

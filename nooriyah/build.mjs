@@ -32,6 +32,10 @@ const ICONS = {
   cash: '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
   truck: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
   shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  phone: '<path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/>',
+  right: '<path d="m9 18 6-6-6-6"/>',
+  open: '<path d="M12 22v-9"/><path d="M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.66 1.66 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z"/><path d="M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13"/><path d="M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.64 1.64 0 0 0 1.63 0z"/>',
   shelf: '<path d="M3 21V3"/><path d="M21 21V3"/><path d="M3 11h18"/><path d="M3 20h18"/><path d="M8 11V6"/><path d="M12 11V6"/><path d="M16 20v-5"/>',
 };
 const icon = (n, cls = '') => `<svg class="icon${cls ? ` ${cls}` : ''}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
@@ -64,27 +68,28 @@ const defaultSize = (p) => {
 const sizeOf = (p, label) => p.sizes.find((s) => s.label === label) || defaultSize(p);
 const picOf = (p, s = defaultSize(p)) => s.img || p.img;
 const highOf = (p, s = defaultSize(p)) => s.h || p.size || 100;
-const tagPrice = (p, s = defaultSize(p)) => {
+const tagPrice = (p, s = defaultSize(p), mark = false) => {
   if (gone(p)) return '<span class="ask">এখন স্টকে নেই</span>';
-  if (s.price) return `<span class="price">${taka(s.price)}${s.was ? ` <s>${taka(s.was)}</s>` : ''}<small>${s.label}</small></span>`;
-  return `<span class="ask">দাম জেনে নিন<small>${s.label}</small></span>`;
+  if (s.price) return `<span class="price"><small>${s.label}${mark && p.lab ? `<span class="mark">${icon('lab')}পরীক্ষিত</span>` : ''}</small><b>${taka(s.price)}</b>${s.was ? ` <s>${taka(s.was)}</s>` : ''}</span>`;
+  return `<span class="price"><small>${s.label}</small><b class="ask">দাম জেনে নিন</b></span>`;
 };
-const addBtn = (p, s = defaultSize(p)) => (gone(p) ? '' : `<button class="add" type="button" data-add="${p.slug}" data-size="${s.label}" aria-label="${p.name}, ${s.label} ব্যাগে রাখুন">${icon('plus', 'icon-plus')}${icon('check', 'icon-check')}</button>`);
-const stand = (p, s, eager) => (picOf(p, s)
-  ? `<a class="stand" href="${p.slug}.html" tabindex="-1" aria-hidden="true">${img(picOf(p, s), '', `style="--s:${highOf(p, s)}"${eager ? '' : ' loading="lazy"'}`)}</a>`
-  : `<a class="stand" href="${p.slug}.html" tabindex="-1" aria-hidden="true"><span class="stand-word">${p.name}</span></a>`);
+const addBtn = (p, s = defaultSize(p)) => (gone(p)
+  ? `<a class="btn btn-line add-gone" href="${p.slug}.html">এলে জানান</a>`
+  : `<button class="btn add" type="button" data-add="${p.slug}" data-size="${s.label}" aria-label="${p.name}, ${s.label} ব্যাগে রাখুন"><span class="add-go">ব্যাগে রাখুন</span><span class="add-ok">${icon('check')}রাখা হয়েছে</span></button>`);
+// ছোট ছবি (নাম-s.webp): কার্ড, ব্যাগ আর খোঁজার তালিকায়, যাতে ফোনে তাড়াতাড়ি আসে
+const small = (p, s, eager) => img(`${picOf(p, s)}-s`, '', eager ? '' : 'loading="lazy"');
 const item = (p, { size, eager = false } = {}) => {
   const s = sizeOf(p, size);
-  return `<li${gone(p) ? ' class="gone"' : ''}>
-        <span class="edge" aria-hidden="true"></span>
-        ${stand(p, s, eager)}
-        <div class="ptag">
-          <a class="pname" href="${p.slug}.html">${p.name}</a>
-          ${tagPrice(p, s)}
-          ${addBtn(p, s)}
-        </div>
+  return `<li class="card${gone(p) ? ' gone' : ''}">
+        <a class="cpic" href="${p.slug}.html" tabindex="-1" aria-hidden="true">${small(p, s, eager)}${gone(p) ? '<span class="badge badge-out">স্টকে নেই</span>' : ''}</a>
+        <a class="pname" href="${p.slug}.html">${p.name}</a>
+        ${gone(p) ? `<span class="price"><small>${s.label}</small><span class="gone-t">এখন স্টকে নেই</span></span>` : tagPrice(p, s, true)}
+        ${addBtn(p, s)}
       </li>`;
 };
+const cards = (list, cls = 'cards') => `<ul class="${cls}">
+      ${list.join('\n      ')}
+    </ul>`;
 const onShelf = (id) => [...inCat(id)].sort((a, x) => gone(a) - gone(x));
 const fold = ([q, ...a], open) => `<details class="fold"${open ? ' open' : ''}><summary>${q}${icon('down')}</summary>${a.map((x) => `<p>${x}</p>`).join('')}</details>`;
 const promiseTable = `<table>
@@ -93,18 +98,18 @@ const promiseTable = `<table>
           <tr><th scope="row">${a}</th><td data-l="জানাবেন">${b}</td><td data-l="পাবেন">${c}</td></tr>`).join('')}
         </tbody>
       </table>`;
-const labItem = (p) => `<li><a class="tpic" href="${p.slug}.html" tabindex="-1" aria-hidden="true">${img(picOf(p), '', 'loading="lazy"')}</a><a class="tname" href="${p.slug}.html">${p.name}</a>${tagPrice(p)}${addBtn(p)}</li>`;
+const labItem = (p) => `<li><a class="tpic" href="${p.slug}.html" tabindex="-1" aria-hidden="true">${small(p, defaultSize(p))}</a><a class="tname" href="${p.slug}.html">${p.name}</a>${gone(p) ? '<span class="gone-t">এখন স্টকে নেই</span>' : tagPrice(p)}</li>`;
 const tested = products.filter((p) => p.lab);
 
 const NAV = [['shop.html', 'দোকান'], ['promise.html', 'যাচাই ও ফেরত'], ['about.html', 'আমাদের কথা'], ['contact.html', 'যোগাযোগ']];
 
 const store = {
   '@type': 'GroceryStore', '@id': `${site.url}/#store`, name: site.name, alternateName: site.nameBn, url: site.url, telephone: site.phoneIntl, email: site.email,
-  image: `${site.url}/img/shop-1600.webp`, logo: `${site.url}/img/logo-green.webp`, sameAs: [site.facebook, site.instagram, site.tiktok], hasMap: site.map, paymentAccepted: 'Cash on Delivery, bKash, Nagad', currenciesAccepted: 'BDT',
+  image: `${site.url}/img/share.jpg`, logo: `${site.url}/img/logo-green.webp`, sameAs: [site.facebook, site.instagram, site.tiktok], hasMap: site.map, paymentAccepted: 'Cash on Delivery, bKash, Nagad', currenciesAccepted: 'BDT',
   address: { '@type': 'PostalAddress', streetAddress: 'Jamrultala', addressLocality: 'Jashore Sadar', addressRegion: 'Jashore', addressCountry: 'BD' },
 };
 
-const page = ({ file, title, desc, body, current = file, ld = [], order = true, head = '' }) => {
+const page = ({ file, title, desc, body, current = file, ld = [], order = true, head = '', bar = '' }) => {
   const url = `${site.url}/${file === 'index.html' ? '' : file}`;
   const mark = (h) => (h === current ? ' aria-current="page"' : '');
   return { file, html: `<!DOCTYPE html>
@@ -112,7 +117,7 @@ const page = ({ file, title, desc, body, current = file, ld = [], order = true, 
 <head>
 <meta charset="utf-8">
 <title>${esc(title)}</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${url}">
 <meta property="og:type" content="website">
@@ -133,17 +138,14 @@ ${head}<link rel="stylesheet" href="site.css">
 <script src="app.js" defer></script>
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [store, ...ld] }).replace(/</g, '\\u003c')}</script>
 </head>
-<body>
+<body${bar ? ' class="has-bar"' : ''}>
 <a class="skip" href="#main">মূল লেখায় যান</a>
 <header class="top">
   <div class="container top-in">
     <a class="logo" href="index.html" aria-label="NOORIYAH, হোমে যান">${img('logo-white', '')}</a>
+    <button class="find" type="button" data-open="search">${icon('search')}<span>মধু, তেল, গুড় খুঁজুন</span></button>
     <nav aria-label="প্রধান মেনু">${NAV.map(([h, t]) => `<a href="${h}"${mark(h)}>${t}</a>`).join('')}</nav>
-    <div class="tools">
-      <button class="tool" type="button" data-open="search" aria-label="পণ্য খুঁজুন">${icon('search')}<span class="txt">খুঁজুন</span></button>
-      <a class="tool bag-link" href="bag.html" data-bag-link>${icon('bag')}<span class="txt">ব্যাগ</span><span class="count" data-count data-n="0">০</span></a>
-      <button class="tool menu-btn" type="button" data-open="menu" aria-label="মেনু খুলুন">${icon('menu')}</button>
-    </div>
+    <a class="tool bag-link" href="bag.html" data-bag-link>${icon('bag')}<span class="txt">ব্যাগ</span><span class="count" data-count data-n="0">০</span></a>
   </div>
 </header>
 <main id="main">
@@ -174,11 +176,12 @@ ${order ? orderBand : ''}
     <small>© ২০২৬ নুরিয়াহ, যশোর। আমরা কখনো পিন বা ওটিপি চাই না।</small>
   </div>
 </footer>
-<nav class="thumbbar" aria-label="দ্রুত মেনু">
+${bar || `<nav class="thumbbar" aria-label="দ্রুত মেনু">
+  <a href="index.html"${mark('index.html')}>${icon('home')}হোম</a>
   <a href="shop.html"${mark('shop.html')}>${icon('shelf')}দোকান</a>
   <a href="${esc(wa('আসসালামু আলাইকুম, একটা কথা জানতে চাই।'))}">${waIcon}WhatsApp</a>
-  <a href="bag.html"${mark('bag.html')} data-bag-link>${icon('bag')}ব্যাগ<span class="count" data-count data-n="0">০</span></a>
-</nav>
+  <button type="button" data-open="menu">${icon('menu')}মেনু</button>
+</nav>`}
 <dialog class="search" id="search" aria-label="পণ্য খুঁজুন">
   <form class="search-top" id="search-form">
     <input id="q" type="search" autocomplete="off" enterkeyhint="search" aria-label="পণ্যের নাম" placeholder="মধু, tel, chia…">
@@ -190,7 +193,10 @@ ${order ? orderBand : ''}
 </dialog>
 <dialog class="menu" id="menu" aria-label="মেনু">
   <div class="search-top"><b>মেনু</b><button class="tool" type="button" data-close aria-label="বন্ধ করুন">${icon('x')}</button></div>
-  <ul>${NAV.map(([h, t]) => `<li><a href="${h}"${mark(h)}>${t}</a></li>`).join('')}<li><a href="returns.html">ফেরত ও রিফান্ড</a></li></ul>
+  <ul>
+    ${[['index.html', 'হোম'], ...NAV, ['returns.html', 'ফেরত ও রিফান্ড'], ['bag.html', 'আপনার ব্যাগ']].map(([h, t]) => `<li><a href="${h}"${mark(h)}>${t}${icon('right')}</a></li>`).join('')}
+  </ul>
+  <div class="menu-call"><a class="btn btn-main" href="tel:${site.phoneIntl}">${icon('phone')}${site.phone}</a><p>কল ধরি ${site.callHours}</p></div>
 </dialog>
 <p class="visually-hidden" role="status" id="say"></p>
 </body>
@@ -198,39 +204,43 @@ ${order ? orderBand : ''}
 ` };
 };
 
-const orderBand = `<section class="order sec" aria-labelledby="order-h">
+const orderBand = `<section class="order" aria-labelledby="order-h">
   <div class="container order-in">
     <div>
-      <h2 id="order-h">কল বা WhatsApp, যেটা সহজ</h2>
-      <a class="bignum" href="tel:${site.phoneIntl}">${site.phone}</a>
-      <a class="btn btn-main" href="${esc(wa('আসসালামু আলাইকুম, NOORIYAH থেকে অর্ডার করতে চাই।'))}">${waIcon}WhatsApp-এ অর্ডার করুন</a>
+      <h2 id="order-h">ফোনেই অর্ডার করতে চান?</h2>
+      <p>কল ধরি ${site.callHours}। WhatsApp-এ যেকোনো সময় লিখে রাখুন।</p>
     </div>
-    <dl class="facts">
-      <div><dt>কল ধরি</dt><dd>${site.callHours}</dd></div>
-      <div><dt>পেমেন্ট</dt><dd>ক্যাশ অন ডেলিভারি, bKash, Nagad</dd></div>
-      <div><dt>ডেলিভারি</dt><dd>${chargeLine}</dd></div>
-      <div><dt>দোকান</dt><dd>${site.address}</dd></div>
-    </dl>
+    <div class="acts">
+      <a class="btn btn-main" href="${esc(wa('আসসালামু আলাইকুম, NOORIYAH থেকে অর্ডার করতে চাই।'))}">${waIcon}WhatsApp-এ অর্ডার</a>
+      <a class="btn btn-line" href="tel:${site.phoneIntl}">${icon('phone')}${site.phone}</a>
+    </div>
   </div>
 </section>`;
 
 // ── হোম ─────────────────────────────────────
-// ছবির উপর তাকের লেবেল: [তাক, লেখা, বাম থেকে %, উপর থেকে %, বাম দিক থেকে শুরু কি না]
-const LABELS = [
-  ['oil', 'সরিষার তেল', 45.5, 19.3],
-  ['spice', 'মসলা', 16, 35],
-  ['honey', 'মধু', 1.6, 60.6, true],
-  ['gur', 'গুড়', 20.5, 77],
-  ['super', 'বিটরুট', 62.4, 63.4],
-  ['nuts', 'বাদাম ও বীজ', 85.5, 72.5],
-];
-// হোমের ক্যাটাগরি: [তাক, ছবি, উচ্চতা %]
-const CATPICS = [['honey', 'kalojira-honey-500', 100], ['oil', 'mustard-oil-5l', 100], ['gur', 'jhola-gur', 84], ['spice', 'chilli', 88], ['nuts', 'cashew', 62], ['dates', 'ajwa', 78], ['super', 'beetroot-powder', 58]];
+// হোমের ক্যাটাগরি: [তাক, ছবি]
+const CATPICS = [['honey', 'kalojira-honey-500'], ['oil', 'mustard-oil-5l'], ['gur', 'jhola-gur'], ['spice', 'chilli'], ['nuts', 'cashew'], ['dates', 'ajwa'], ['super', 'beetroot-powder']];
+// হোমের সারি: [শিরোনাম, লিংক, পণ্য]; পণ্যের পরে সাইজ দিলে সেই সাইজ দেখায়
+const ROWS = {
+  honey: ['মধু', 'honey', onShelf('honey').map((p) => [p.slug])],
+  kitchen: ['তেল ও মসলা', 'oil', [['mustard-oil', '১ লিটার'], ['kalojira-oil'], ['turmeric'], ['chilli'], ['masala-combo']]],
+  nuts: ['খেজুর, বাদাম ও বীজ', 'nuts', [['sukkari'], ['cashew'], ['almond'], ['pumpkin-seed'], ['golden-raisin']]],
+};
+const bySlug = (s) => products.find((p) => p.slug === s);
+const row = (key) => {
+  const [title, id, list] = ROWS[key];
+  return `<section class="sec row" aria-labelledby="row-${key}">
+  <div class="container">
+    <div class="sec-head"><h2 id="row-${key}">${title}</h2><a class="more" href="shop.html#${id}">সব দেখুন${icon('right')}</a></div>
+    ${cards(list.map(([s, size]) => item(bySlug(s), { size })), 'cards rail')}
+  </div>
+</section>`;
+};
 const home = page({
   file: 'index.html',
   title: 'NOORIYAH | যশোরে খাঁটি মধু, ঘানির সরিষার তেল ও খেজুর গুড়',
   desc: 'যশোরের জামরুলতলার দোকান NOORIYAH। মধু, কাঠের ঘানির সরিষার তেল, খেজুর গুড় ও মসলা। ডেলিভারিতে খুলে দেখে নিন, কথা না মিললে ১০ দিনে বদল বা টাকা ফেরত।',
-  head: '<link rel="preload" as="image" href="img/shop-900.webp" imagesrcset="img/shop-900.webp 900w, img/shop-1600.webp 1600w" imagesizes="(max-width: 60rem) 100vw, 860px" fetchpriority="high">\n',
+  head: '<link rel="preload" as="image" href="img/hero-900.webp" imagesrcset="img/hero-900.webp 900w, img/hero-1200.webp 1200w, img/hero-1600.webp 1700w" imagesizes="(max-width: 60rem) 100vw, 800px" fetchpriority="high">\n',
   ld: [{ '@type': 'WebSite', url: site.url, name: site.name, inLanguage: 'bn' }],
   body: `<section class="hero">
   <div class="container hero-in">
@@ -242,19 +252,18 @@ const home = page({
         <a class="btn btn-line" href="${esc(wa('আসসালামু আলাইকুম, একটা কথা জানতে চাই।'))}">${waIcon}WhatsApp</a>
       </div>
     </div>
-    <figure class="shop-photo">
-      <img src="img/shop-900.webp" srcset="img/shop-900.webp 900w, img/shop-1600.webp 1600w" sizes="(max-width: 60rem) 100vw, 860px" width="1600" height="1505" fetchpriority="high" alt="NOORIYAH-এর দোকানে গুড়ের বয়াম হাতে একজন বসে আছেন, পেছনে তাকভর্তি সরিষার তেল, মসলা, মধু আর বাদামের প্যাকেট">
-      ${LABELS.map(([c, t, x, y, left]) => `<a class="shelf-label${left ? ' from-left' : ''}" href="shop.html#${c}" style="left:${x}%;top:${y}%">${t}</a>`).join('\n      ')}
+    <figure class="hero-goods">
+      <img src="img/hero-900.webp" srcset="img/hero-900.webp 900w, img/hero-1200.webp 1200w, img/hero-1600.webp 1700w" sizes="(max-width: 60rem) 100vw, 800px" width="1700" height="1200" fetchpriority="high" alt="NOORIYAH-এর মরিচ গুঁড়া, কালোজিরা ফুলের মধু, ৫ লিটার সরিষার তেল, ঝোলা গুড় আর সুন্দরবনের মধু">
     </figure>
   </div>
 </section>
 
 <section class="facts-bar" aria-label="যে চারটা কথা দিই">
   <ul class="container">
-    <li>${icon('lab')}<div><b>JUST ল্যাবে টেস্ট করা</b>সরিষার তেল ও চার রকম মধু</div></li>
-    <li>${icon('cash')}<div><b>হাতে পেয়ে টাকা দিন</b>ক্যাশ অন ডেলিভারি</div></li>
-    <li>${icon('truck')}<div><b>যশোর শহরে ${site.deliveryCharge.jashore ? taka(site.deliveryCharge.jashore) : 'ফ্রি ডেলিভারি'}</b>সারা দেশে ${bn(site.deliveryCharge.outside)} টাকা</div></li>
-    <li>${icon('shield')}<div><b>ভেজাল পেলে টাকা ফেরত</b>ডেলিভারির ১০ দিনের মধ্যে</div></li>
+    <li>${icon('lab')}<div><b>${bn(tested.length)}টি পণ্য ল্যাবে পরীক্ষিত</b><span>JUST: সরিষার তেল, চার রকম মধু</span></div></li>
+    <li>${icon('cash')}<div><b>হাতে পেয়ে টাকা দিন</b><span>ক্যাশ অন ডেলিভারি</span></div></li>
+    <li>${icon('truck')}<div><b>যশোর শহরে ${site.deliveryCharge.jashore ? taka(site.deliveryCharge.jashore) : 'ফ্রি ডেলিভারি'}</b><span>সারা দেশে ${bn(site.deliveryCharge.outside)} টাকা</span></div></li>
+    <li>${icon('shield')}<div><b>ভেজাল পেলে টাকা ফেরত</b><span>ডেলিভারির ১০ দিনের মধ্যে</span></div></li>
   </ul>
 </section>
 
@@ -262,73 +271,53 @@ const home = page({
   <div class="container">
     <h2 id="cats-h">কী খুঁজছেন?</h2>
     <ul class="cats">
-      ${CATPICS.map(([id, pic, h]) => `<li><a href="shop.html#${id}"><span class="stand">${img(pic, '', `style="--s:${h}" loading="lazy"`)}</span><b>${cat(id).name}</b><small>${bn(inCat(id).length)} রকম</small></a></li>`).join('\n      ')}
+      ${CATPICS.map(([id, pic]) => `<li><a href="shop.html#${id}"><span class="cpic">${img(`${pic}-s`, '')}</span>${cat(id).name}</a></li>`).join('\n      ')}
+      <li><a href="shop.html"><span class="cpic cat-all">${bn(products.length)}</span>সব পণ্য</a></li>
     </ul>
   </div>
 </section>
 
-<section class="sec best tint" aria-labelledby="best-h">
+<section class="sec best" aria-labelledby="best-h">
   <div class="container">
-    <div class="sec-head"><h2 id="best-h">বেশি বিক্রি হচ্ছে</h2><a class="btn btn-line" href="shop.html">সব ${bn(products.length)}টা পণ্য</a></div>
-    <div class="shelf-wrap"><ul class="shelf four">
-      ${best.map(([slug, size]) => item(products.find((p) => p.slug === slug), { size })).join('\n      ')}
-    </ul></div>
+    <div class="sec-head"><h2 id="best-h">বেশি বিক্রি হচ্ছে</h2><a class="more" href="shop.html">সব দেখুন${icon('right')}</a></div>
+    ${cards([...best.map(([slug, size]) => item(bySlug(slug), { size })), `<li class="all-tile"><a href="shop.html"><b>সব ${bn(products.length)}টা পণ্য দেখুন</b>${icon('right')}</a></li>`])}
   </div>
 </section>
+
+${row('honey')}
 
 <section class="gur" aria-labelledby="gur-h">
   <picture><source media="(max-width: 40rem)" srcset="img/gur-tall.webp">${img('gur-wide', 'খেজুর গাছে রসের হাঁড়ি, সামনে কাঠের টেবিলে এক বাটি ঝোলা গুড় আর দানাদার গুড়', 'loading="lazy"')}</picture>
   <div class="container">
     <h2 id="gur-h">শীতের রস, যশোরের গুড়</h2>
-    <p>এই শীত থেকে গুড় বানাচ্ছি নিজেরাই। রস সংগ্রহ, জ্বাল আর প্যাকিং, পুরোটাই আমাদের তদারকিতে।</p>
+    <p>এই শীত থেকে গুড় বানাচ্ছি নিজেরাই, রস সংগ্রহ থেকে প্যাকিং পর্যন্ত।</p>
     <a class="btn btn-main" href="shop.html#gur">খেজুর গুড় দেখুন</a>
   </div>
   <div class="gur-jars">
-    ${inCat('gur').map((p) => `<a href="${p.slug}.html">${img(p.img, '', 'loading="lazy"')}<span class="jar-tag"><b>${p.name.replace('খেজুরের ', '')}</b>${defaultSize(p).label} ${taka(defaultSize(p).price)}</span></a>`).join('\n    ')}
+    ${inCat('gur').map((p) => `<a href="${p.slug}.html">${img(`${p.img}-s`, '', 'loading="lazy"')}<span class="jar-tag"><b>${p.name.replace('খেজুরের ', '')}</b>${defaultSize(p).label} ${taka(defaultSize(p).price)}</span></a>`).join('\n    ')}
   </div>
 </section>
 
-<section class="sec" aria-labelledby="lab-h">
-  <div class="container lab-in">
-    <div class="lab-copy">
-      <h2 id="lab-h">যেটার ল্যাব পরীক্ষা হয়েছে, শুধু সেটাই বলি</h2>
-      <p>এই পাঁচটা পণ্য পরীক্ষা করা হয়েছে যশোর বিজ্ঞান ও প্রযুক্তি বিশ্ববিদ্যালয়ের (JUST) ল্যাবে। অন্য কোনো পণ্যের পেজে ল্যাবের কথা পাবেন না।</p>
-      <a class="btn btn-line" href="promise.html">নিজে যাচাই করবেন যেভাবে</a>
-    </div>
-    <ul class="tested">
-      ${tested.map(labItem).join('\n      ')}
+${row('kitchen')}
+
+${row('nuts')}
+
+<section class="assure sec" aria-labelledby="assure-h">
+  <div class="container">
+    <div class="sec-head"><h2 id="assure-h">কথা না মিললে ১০ দিনে ফেরত</h2><a class="more" href="promise.html">পুরো নিয়ম${icon('right')}</a></div>
+    <ul>
+      <li>${icon('open')}<div><h3>সামনেই খুলে দেখুন</h3><p>ডেলিভারিকর্মী থাকতেই প্যাকেট খুলুন। ভাঙা, লিক বা ভুল হলে তখনই ফেরত দিন।</p></div></li>
+      <li>${icon('shield')}<div><h3>ভেজাল হলে পুরো টাকা</h3><p>দোষ আমাদের হলে সিল ভাঙা থাকলেও ফেরত নিই, কুরিয়ার খরচও আমাদের।</p></div></li>
+      <li>${icon('lab')}<div><h3>ল্যাবের কথা শুধু যেটার হয়েছে</h3><p>পরীক্ষিত ${bn(tested.length)}টা পণ্যে চিহ্ন দেওয়া আছে। বাকিগুলোতে ল্যাবের দাবি করি না।</p></div></li>
     </ul>
   </div>
 </section>
 
-<section class="reviews sec tint" aria-labelledby="rev-h">
+<section class="reviews sec" aria-labelledby="rev-h">
   <div class="container">
     <h2 id="rev-h">হাতে পেয়ে যা লিখেছেন</h2>
     <div class="quotes">
       ${reviews.map((r) => `<figure><blockquote>${r.text}</blockquote><figcaption><strong>${r.who}</strong>${r.what}</figcaption></figure>`).join('\n      ')}
-    </div>
-  </div>
-</section>
-
-<section class="promise sec" aria-labelledby="promise-h">
-  <div class="container">
-    <div class="promise-head">
-      <h2 id="promise-h">কথা না মিললে ১০ দিনে ফেরত</h2>
-      <p>দোষ আমাদের হলে সিল ভাঙা থাকলেও ফেরত নিই, কুরিয়ার খরচও আমাদের। শুধু মন বদলালে ফেরত হয় না।</p>
-    </div>
-    ${promiseTable}
-    <div class="acts"><p>অভিযোগ পেলে ২৪ ঘণ্টার মধ্যে সিদ্ধান্ত জানাই।</p><a class="btn btn-line" href="returns.html">পুরো নিয়মটা পড়ুন</a></div>
-  </div>
-</section>
-
-<section class="sec" aria-labelledby="normal-h">
-  <div class="container normal-in">
-    <header>
-      <h2 id="normal-h">এটা কি ভেজাল, নাকি স্বাভাবিক?</h2>
-      <p>খাঁটি জিনিস সব সময় একরকম দেখায় না। যা দেখে মানুষ ঘাবড়ে যান, আগেই বলে রাখি।</p>
-    </header>
-    <div class="folds">
-      ${normal.map((n, i) => fold(n, i === 0)).join('\n      ')}
     </div>
   </div>
 </section>`,
@@ -340,20 +329,18 @@ const shop = page({
   title: 'দোকান: মধু, তেল, গুড়, মসলা, বাদাম ও খেজুর | NOORIYAH যশোর',
   desc: `NOORIYAH-এর সব পণ্য এক পেজে: ${categories.map((c) => c.name).join(', ')}। যশোর থেকে সারা দেশে ক্যাশ অন ডেলিভারি।`,
   body: `<div class="container page-head">
-  <h1>পুরো দোকান</h1>
-  <p>${bn(products.length)} রকম পণ্য, ${bn(categories.length)}টা তাকে। যোগ চিহ্নে চাপলেই ব্যাগে। ডেলিভারি ${chargeLine}।</p>
+  <h1>সব পণ্য</h1>
+  <p>ডেলিভারি ${chargeLine}। হাতে পেয়ে টাকা দিন।</p>
 </div>
-<nav class="catbar" aria-label="তাক"><div class="container"><div class="tabs">
+<nav class="catbar" aria-label="ক্যাটাগরি"><div class="container"><div class="tabs">
   ${categories.map((c) => `<a class="tab" href="#${c.id}">${c.name}</a>`).join('\n  ')}
 </div></div></nav>
-${categories.map((c, ci) => `<section class="wall wall-sec" id="${c.id}" data-wall="${c.wall}" aria-labelledby="${c.id}-h">
-  <div class="container${inCat(c.id).length < 4 ? ' sparse' : ''}" data-shelf="${c.id}" style="--n:${inCat(c.id).length};--cols:minmax(0,${inCat(c.id).length}fr) minmax(0,${Math.max(1, 5 - inCat(c.id).length)}fr)">
-    <header><h2 id="${c.id}-h">${c.name}</h2><p>${c.line}</p></header>
-    <div class="shelf-wrap"><ul class="shelf grid">
-      ${onShelf(c.id).map((p) => item(p, { eager: ci === 0 })).join('\n      ')}
-    </ul></div>
-  </div>
-</section>`).join('\n')}`,
+<div class="container">
+${categories.map((c, ci) => `<section class="wall-sec" id="${c.id}" aria-labelledby="${c.id}-h">
+  <header><h2 id="${c.id}-h">${c.name}</h2><p>${c.line}</p></header>
+  ${cards(onShelf(c.id).map((p, i) => item(p, { eager: ci === 0 && i < 4 })))}
+</section>`).join('\n')}
+</div>`,
 });
 
 // ── প্রতিটা পণ্য ───────────────────────────────
@@ -399,14 +386,15 @@ const productPage = (p) => {
     body: `<div class="container">
   <nav class="crumbs" aria-label="কোথায় আছেন"><ol><li><a href="shop.html">দোকান</a></li><li><a href="shop.html#${c.id}">${c.name}</a></li><li aria-current="page">${p.name}</li></ol></nav>
   <div class="prod">
-    <div class="wall prod-wall shelf-wrap" data-wall="${c.wall}">
+    <div class="prod-wall">
       <span class="edge" aria-hidden="true"></span>
       <div class="stand">${img(picOf(p), `NOORIYAH ${p.name}`, `id="shot" style="--s:${highOf(p)}" fetchpriority="high"`)}</div>
     </div>
     <div>
       <div class="buy" data-buy="${p.slug}">
         <h1>${p.name}</h1>
-        <p class="short">${p.short}</p>
+        <p class="short">${p.short}</p>${p.lab ? `
+        <p class="lab-line">${icon('lab')}যবিপ্রবি (JUST) ল্যাবে পরীক্ষিত</p>` : ''}
         <div class="now" aria-live="polite">${p.stock === false ? '<p class="ask">এখন স্টকে নেই</p>' : tagPrice(p)}</div>
         ${p.stock === false ? `<div class="buy-row"><a class="btn btn-main" href="${esc(wa(`আসসালামু আলাইকুম, ${p.name} আবার এলে জানাবেন।`))}">${waIcon}এলে জানাতে বলুন</a></div>` : `${sizes.length > 1 ? `<fieldset class="sizes"><legend>সাইজ</legend><div class="sizes-in">${p.sizes.map((s, i) => `<label class="size"><input type="radio" name="size" id="size-${i}" value="${s.label}"${s === d ? ' checked' : ''}${s.out ? ' disabled' : ''}><span>${s.label}${s.out ? '<small>স্টকে নেই</small>' : ''}</span></label>`).join('')}</div></fieldset>` : ''}
         <div class="buy-row">
@@ -423,14 +411,13 @@ const productPage = (p) => {
     </div>
   </div>
 </div>
-<section class="wall also" data-wall="${c.wall}" aria-labelledby="also-h">
+<section class="sec also" aria-labelledby="also-h">
   <div class="container">
-    <h2 id="also-h">পাশের তাকে</h2>
-    <div class="shelf-wrap"><span class="edge" aria-hidden="true"></span><ul class="shelf rail">
-      ${others.map((x) => item(x)).join('\n      ').replaceAll('<span class="edge" aria-hidden="true"></span>', '')}
-    </ul></div>
+    <div class="sec-head"><h2 id="also-h">সাথে নিতে পারেন</h2><a class="more" href="shop.html#${c.id}">সব দেখুন${icon('right')}</a></div>
+    ${cards(others.map((x) => item(x)), 'cards rail')}
   </div>
 </section>`,
+    bar: gone(p) ? '' : `<div class="buybar"><p data-bb>${tagPrice(p)}</p><button class="btn btn-main" type="button" data-put>ব্যাগে রাখুন</button></div>`,
     order: false,
   });
 };
@@ -453,19 +440,21 @@ const bag = page({
   <div class="bag" id="full" hidden>
     <div>
       <ul class="lines" id="lines"></ul>
-      <p class="total sub"><span>পণ্যের দাম</span><span id="sum"></span></p>
-      <p class="note" id="open-note" hidden><span id="open-n"></span>টি পণ্যের দাম এখানে যোগ হয়নি। অর্ডার নিশ্চিত করার আগে জানিয়ে দেব।</p>
-<p class="total sub"><span>ডেলিভারি, <span id="where"></span></span><span id="ship"></span></p>
-      <p class="total"><span>মোট</span><span id="all"></span></p>
     </div>
     <form class="checkout" id="order" novalidate>
       <h2>কোথায় পাঠাব?</h2>
       <div class="field"><label for="name">নাম</label><input id="name" name="name" autocomplete="name" required aria-describedby="name-err"><p class="err" id="name-err" role="alert"></p></div>
       <div class="field"><label for="phone">মোবাইল নম্বর</label><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required aria-describedby="phone-err"><p class="err" id="phone-err" role="alert"></p></div>
       <div class="field"><label for="address">পুরো ঠিকানা</label><textarea id="address" name="address" autocomplete="street-address" required aria-describedby="address-err" placeholder="জেলা, থানা, রাস্তা বা গ্রাম, বাসা"></textarea><p class="err" id="address-err" role="alert"></p></div>
-      <fieldset class="sizes"><legend>ডেলিভারি কোথায়</legend><div class="sizes-in">${AREA.map(([x, n], i) => `<label class="size"><input type="radio" name="area" id="area-${i}" value="${x}" data-charge="${n}"${i ? '' : ' checked'}><span>${x}<small>${free(n)}</small></span></label>`).join('')}</div></fieldset>
+      <fieldset class="sizes"><legend>ডেলিভারি কোথায়</legend><div class="sizes-in two-up">${AREA.map(([x, n], i) => `<label class="size"><input type="radio" name="area" id="area-${i}" value="${x}" data-charge="${n}"${i ? '' : ' checked'}><span>${x}<small>${free(n)}</small></span></label>`).join('')}</div></fieldset>
       <fieldset class="sizes"><legend>কীভাবে দাম দেবেন</legend><div class="sizes-in">${PAY.map((x, i) => `<label class="size"><input type="radio" name="pay" id="pay-${i}" value="${x}"${i ? '' : ' checked'}><span>${x}</span></label>`).join('')}</div></fieldset>
       <div class="field"><label for="note">কিছু বলার থাকলে</label><input id="note" name="note" autocomplete="off"></div>
+      <div class="totals">
+      <p class="total sub"><span>পণ্যের দাম</span><span id="sum"></span></p>
+      <p class="note" id="open-note" hidden><span id="open-n"></span>টি পণ্যের দাম এখানে যোগ হয়নি। অর্ডার নিশ্চিত করার আগে জানিয়ে দেব।</p>
+<p class="total sub"><span>ডেলিভারি, <span id="where"></span></span><span id="ship"></span></p>
+      <p class="total"><span>মোট</span><span id="all"></span></p>
+      </div>
       <a class="btn btn-main" id="send" href="${WA}" target="_blank" rel="noopener">${waIcon}WhatsApp-এ অর্ডার পাঠান</a>
       <button class="btn btn-line" id="copy" type="button">লেখাটা কপি করুন</button>
       <p class="said" id="sent" role="status"></p>
@@ -518,19 +507,19 @@ const about = page({
     <p>NOORIYAH যশোরের একটা খাদ্যপণ্যের ব্র্যান্ড। মধু, ঘানির সরিষার তেল, খেজুরের গুড়, খেজুর, বাদাম, বীজ আর মসলা রাখি। ছবিটা আমাদের নিজেদের দোকানের।</p>
     <p>একটা কথা মেনে চলি: পণ্যের পেজে যা জানি তা-ই লিখি, যা জানি না তা দাবি করি না।</p>
   </div>
-  <figure><img src="img/shop-900.webp" srcset="img/shop-900.webp 900w, img/shop-1600.webp 1600w" sizes="(max-width: 60rem) 100vw, 640px" width="1600" height="1505" alt="NOORIYAH-এর দোকানের ভেতর, তাকে সাজানো তেল, মসলা, মধু আর বাদামের প্যাকেট"></figure>
+  <figure>${img('shelves', 'NOORIYAH-এর দোকানের তাক: উপরে ৫ লিটারের সরিষার তেল, তার নিচে মরিচ ও হলুদ গুঁড়ার বয়াম')}</figure>
 </div>
 <section class="sec tint" aria-labelledby="who-h"><div class="container">
   <h2 id="who-h">কোনটা কীভাবে আসে</h2>
   <table>
     <thead><tr><th scope="col">পণ্য</th><th scope="col">কীভাবে</th></tr></thead>
     <tbody>
-      <tr><th scope="row">খেজুরের গুড়</th><td data-l="কীভাবে">যশোরের রস। ২০২৬ সালের শীত থেকে নিজেরাই বানাই: সংগ্রহ, জ্বাল আর প্যাকিং আমাদের তদারকিতে।</td></tr>
-      <tr><th scope="row">সরিষার তেল</th><td data-l="কীভাবে">১০০% দেশি সরিষা, কাঠের ঘানিতে ভাঙানো, শুধু প্রথম চাপ।</td></tr>
-      <tr><th scope="row">হলুদ গুঁড়া</th><td data-l="কীভাবে">বাছাই করা হলুদ কিনে নিজেরা পরিষ্কার, গুঁড়া আর প্যাক করি।</td></tr>
-      <tr><th scope="row">মরিচের গুঁড়া</th><td data-l="কীভাবে">আগে বোটা ছাড়ানো, তারপর গুঁড়া।</td></tr>
-      <tr><th scope="row">মধু</th><td data-l="কীভাবে">লিচু, সরিষা, কালোজিরা ফুলের মৌসুমে, গ্রামের মৌচাক আর সুন্দরবন থেকে সংগ্রহ।</td></tr>
-      <tr><th scope="row">অলিভ অয়েল</th><td data-l="কীভাবে">সৌদি আরবের আল-জাওফ অঞ্চলের, আমদানি করা। আমাদের তৈরি নয়।</td></tr>
+      <tr><th scope="row">খেজুরের গুড়</th><td>যশোরের রস। ২০২৬ সালের শীত থেকে নিজেরাই বানাই: সংগ্রহ, জ্বাল আর প্যাকিং আমাদের তদারকিতে।</td></tr>
+      <tr><th scope="row">সরিষার তেল</th><td>১০০% দেশি সরিষা, কাঠের ঘানিতে ভাঙানো, শুধু প্রথম চাপ।</td></tr>
+      <tr><th scope="row">হলুদ গুঁড়া</th><td>বাছাই করা হলুদ কিনে নিজেরা পরিষ্কার, গুঁড়া আর প্যাক করি।</td></tr>
+      <tr><th scope="row">মরিচের গুঁড়া</th><td>আগে বোটা ছাড়ানো, তারপর গুঁড়া।</td></tr>
+      <tr><th scope="row">মধু</th><td>লিচু, সরিষা, কালোজিরা ফুলের মৌসুমে, গ্রামের মৌচাক আর সুন্দরবন থেকে সংগ্রহ।</td></tr>
+      <tr><th scope="row">অলিভ অয়েল</th><td>সৌদি আরবের আল-জাওফ অঞ্চলের, আমদানি করা। আমাদের তৈরি নয়।</td></tr>
     </tbody>
   </table>
 </div></section>`,
@@ -546,8 +535,7 @@ const contact = page({
   <div><dt>ঠিকানা</dt><dd>${site.address}, <a href="${site.map}">ম্যাপে দেখুন</a></dd></div>
   <div><dt>ই-মেইল</dt><dd><a href="mailto:${site.email}">${site.email}</a></dd></div>
   <div><dt>Facebook</dt><dd><a href="${site.facebook}">facebook.com/thenooriyah</a></dd></div>
-</dl></section>
-<div class="sec"></div>`,
+</dl></section>`,
 });
 
 const textPage = (file, h1, title, desc, html) => page({ file, title: `${title} | NOORIYAH`, desc, body: `<div class="container page-head"><h1>${h1}</h1></div>\n<div class="container"><div class="text">${html}</div></div>` });
@@ -572,7 +560,7 @@ writeFileSync(join(out, 'products.js'), `// build.mjs থেকে তৈরি,
   wa: WA,
   icons: Object.fromEntries(['plus', 'minus', 'trash'].map((k) => [k, ICONS[k]])),
   products: Object.fromEntries(products.map((p) => [p.slug, {
-    n: p.name, en: p.en, f: p.find, cn: cat(p.cat).name, wall: cat(p.cat).wall, img: picOf(p), stock: p.stock,
+    n: p.name, en: p.en, f: p.find, cn: cat(p.cat).name, img: picOf(p), stock: p.stock,
     sizes: p.sizes.map((s) => ({ l: s.label, p: s.price, ...(s.was ? { w: s.was } : {}), ...(s.out || gone(p) ? { out: true } : {}), img: picOf(p, s), h: highOf(p, s) })),
   }])),
 }, null, 1)};\n`);
@@ -596,6 +584,7 @@ for (const p of pages) {
   if (/\[[ঀ-৿]/.test(p.html.replace(/<script[\s\S]*?<\/script>/g, ''))) bad.push(`${p.file}: ফাঁকা [বন্ধনী] রয়ে গেছে`);
   if (/undefined|\bNaN\b/.test(p.html)) bad.push(`${p.file}: undefined`);
 }
+for (const p of products) for (const s of p.sizes) for (const x of ['', '-s']) if (!existsSync(join(out, 'img', `${picOf(p, s)}${x}.webp`))) bad.push(`${p.slug}: ছবি নেই: ${picOf(p, s)}${x}.webp`);
 if (bad.length) { console.error(bad.join('\n')); process.exit(1); }
 console.log(`${pages.length}টা পেজ তৈরি, ${readdirSync(join(out, 'img')).length}টা ছবি, লিংক ঠিক আছে।`);
 const noPrice = products.filter((p) => !p.range && !known(p).length && p.stock !== false).map((p) => p.name);

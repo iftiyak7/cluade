@@ -12,7 +12,6 @@ window.NR = {
    "en": "Litchi flower honey",
    "f": "lichu litchi lychee ful modhu modu honey moudhu",
    "cn": "মধু",
-   "wall": "leaf",
    "img": "litchi-honey-500",
    "sizes": [
     {
@@ -42,7 +41,6 @@ window.NR = {
    "en": "Mustard flower honey",
    "f": "shorisha sorisha sarisha shorsha ful modhu modu honey mustard",
    "cn": "মধু",
-   "wall": "leaf",
    "img": "mustard-honey-250",
    "stock": false,
    "sizes": [
@@ -68,7 +66,6 @@ window.NR = {
    "en": "Village comb honey",
    "f": "gramin grameen chak chaker modhu modu honey comb mouchak",
    "cn": "মধু",
-   "wall": "leaf",
    "img": "chak-honey-500",
    "sizes": [
     {
@@ -98,7 +95,6 @@ window.NR = {
    "en": "Black cumin flower honey",
    "f": "kalojira kalijira kalo jira ful modhu modu honey black cumin nigella",
    "cn": "মধু",
-   "wall": "leaf",
    "img": "kalojira-honey-500",
    "sizes": [
     {
@@ -128,7 +124,6 @@ window.NR = {
    "en": "Sundarban honey",
    "f": "sundorbon sundarban sundarbaner modhu modu honey bon khalisha",
    "cn": "মধু",
-   "wall": "leaf",
    "img": "sundarban-honey",
    "sizes": [
     {
@@ -145,7 +140,6 @@ window.NR = {
    "en": "Wooden ghani mustard oil",
    "f": "shorishar sorishar sarishar shorshar tel oil mustard ghani khati deshi",
    "cn": "তেল",
-   "wall": "mint",
    "img": "mustard-oil-5l",
    "sizes": [
     {
@@ -176,7 +170,6 @@ window.NR = {
    "en": "Black cumin oil",
    "f": "kalojira kalijira tel oil black seed nigella",
    "cn": "তেল",
-   "wall": "mint",
    "img": "kalojira-oil",
    "sizes": [
     {
@@ -220,7 +213,6 @@ window.NR = {
    "en": "Al Jouf organic extra virgin olive oil",
    "f": "olive oil al jouf aljouf jaitun zaitun joytun tel extra virgin",
    "cn": "তেল",
-   "wall": "mint",
    "img": "olive-oil-250",
    "sizes": [
     {
@@ -244,7 +236,6 @@ window.NR = {
    "en": "Date palm molasses",
    "f": "khejur khejurer jhola jhula gur gurh date palm molasses nolen",
    "cn": "গুড়",
-   "wall": "leaf",
    "img": "jhola-gur",
    "sizes": [
     {
@@ -275,7 +266,6 @@ window.NR = {
    "en": "Granulated date palm jaggery",
    "f": "khejur khejurer danadar dana gur gurh date palm jaggery granulated",
    "cn": "গুড়",
-   "wall": "leaf",
    "img": "danadar-gur",
    "sizes": [
     {
@@ -306,7 +296,6 @@ window.NR = {
    "en": "Turmeric powder",
    "f": "holud halud gura guro powder turmeric moshla masala",
    "cn": "মসলা",
-   "wall": "mint",
    "img": "turmeric",
    "sizes": [
     {
@@ -330,7 +319,6 @@ window.NR = {
    "en": "Stemless chilli powder",
    "f": "morich marich lal gura guro powder chili chilli red moshla masala bota",
    "cn": "মসলা",
-   "wall": "mint",
    "img": "chilli",
    "sizes": [
     {
@@ -354,7 +342,6 @@ window.NR = {
    "en": "Cumin powder",
    "f": "jira jeera gura guro powder cumin moshla masala",
    "cn": "মসলা",
-   "wall": "mint",
    "img": "cumin",
    "sizes": [
     {
@@ -378,7 +365,6 @@ window.NR = {
    "en": "Coriander powder",
    "f": "dhonia dhoniya dhania gura guro powder coriander moshla masala",
    "cn": "মসলা",
-   "wall": "mint",
    "img": "coriander",
    "sizes": [
     {
@@ -402,7 +388,6 @@ window.NR = {
    "en": "Spice combo (small)",
    "f": "moshla masala mosla combo set package spice",
    "cn": "মসলা",
-   "wall": "mint",
    "img": "masala-combo",
    "sizes": [
     {
@@ -419,7 +404,6 @@ window.NR = {
    "en": "Cashew nuts",
    "f": "kaju kajubadam badam cashew nut",
    "cn": "বাদাম ও বীজ",
-   "wall": "leaf",
    "img": "cashew",
    "sizes": [
     {
@@ -453,7 +437,6 @@ window.NR = {
    "en": "Almonds",
    "f": "kath kathbadam kat badam almond nut",
    "cn": "বাদাম ও বীজ",
-   "wall": "leaf",
    "img": "almond",
    "sizes": [
     {
@@ -490,7 +473,6 @@ window.NR = {
    "en": "Walnuts",
    "f": "akhrot akrot walnut badam nut",
    "cn": "বাদাম ও বীজ",
-   "wall": "leaf",
    "img": "walnut",
    "sizes": [
     {
@@ -527,7 +509,6 @@ window.NR = {
    "en": "Golden raisins",
    "f": "golden kismis kishmish raisin",
    "cn": "বাদাম ও বীজ",
-   "wall": "leaf",
    "img": "golden-raisin",
    "sizes": [
     {
@@ -563,7 +544,6 @@ window.NR = {
    "en": "Black raisins",
    "f": "kalo black kismis kishmish raisin",
    "cn": "বাদাম ও বীজ",
-   "wall": "leaf",
    "img": "black-raisin",
    "stock": false,
    "sizes": [
@@ -604,7 +584,6 @@ window.NR = {
    "en": "White sesame",
    "f": "sada til teel sesame",
    "cn": "বাদাম ও বীজ",
-   "wall": "leaf",
    "img": "sesame",
    "sizes": [
     {
@@ -641,7 +620,6 @@ window.NR = {
    "en": "Sunflower seeds",
    "f": "surjomukhi surjamukhi bij beej sunflower seed",
    "cn": "বাদাম ও বীজ",
-   "wall": "leaf",
    "img": "sunflower-seed",
    "sizes": [
     {
@@ -678,7 +656,6 @@ window.NR = {
    "en": "Pumpkin seeds",
    "f": "pumpkin seed pamkin mishti kumra bij beej",
    "cn": "বাদাম ও বীজ",
-   "wall": "leaf",
    "img": "pumpkin-seed",
    "sizes": [
     {
@@ -713,7 +690,6 @@ window.NR = {
    "en": "Dried figs",
    "f": "tin teen twin fol dumur fig anjeer",
    "cn": "বাদাম ও বীজ",
-   "wall": "leaf",
    "img": "tin",
    "sizes": [
     {
@@ -730,7 +706,6 @@ window.NR = {
    "en": "Ajwa dates",
    "f": "ajwa ajoa azwa khejur khajur dates",
    "cn": "খেজুর",
-   "wall": "mint",
    "img": "ajwa",
    "sizes": [
     {
@@ -761,7 +736,6 @@ window.NR = {
    "en": "Sukkari Mufattal dates",
    "f": "sukkari sukari mufattal khejur khajur dates",
    "cn": "খেজুর",
-   "wall": "mint",
    "img": "sukkari",
    "sizes": [
     {
@@ -792,7 +766,6 @@ window.NR = {
    "en": "Beetroot powder",
    "f": "bitrut beetroot beet powder gura",
    "cn": "সুপার ফুড",
-   "wall": "leaf",
    "img": "beetroot-powder",
    "sizes": [
     {
@@ -828,7 +801,6 @@ window.NR = {
    "en": "Chia seeds",
    "f": "chia chiya seed sid",
    "cn": "সুপার ফুড",
-   "wall": "leaf",
    "img": "chia",
    "stock": false,
    "sizes": [
@@ -861,7 +833,6 @@ window.NR = {
    "en": "Black cumin seeds",
    "f": "kalojira kalijira kalo jira black cumin nigella seed",
    "cn": "সুপার ফুড",
-   "wall": "leaf",
    "img": "kalojira",
    "sizes": [
     {
@@ -878,7 +849,6 @@ window.NR = {
    "en": "Kabuli chickpeas",
    "f": "kabuli chola sola chhola chickpea",
    "cn": "সুপার ফুড",
-   "wall": "leaf",
    "img": "chickpea",
    "sizes": [
     {
