@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://nooriyah.com.bd/sitemap.xml
