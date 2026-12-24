@@ -1,0 +1,272 @@
+<?php
+/** দোকানদারের জন্য: পণ্যে বাড়তি ঘর আর Appearance > NOORIYAH সেটআপ। */
+defined( 'ABSPATH' ) || exit;
+if ( ! is_admin() ) {
+	return;
+}
+
+/* ── পণ্য: "NOORIYAH" ট্যাব ── */
+add_filter( 'woocommerce_product_data_tabs', function ( $t ) {
+	$t['nooriyah'] = [ 'label' => 'NOORIYAH', 'target' => 'nr_product', 'class' => [], 'priority' => 15 ];
+	return $t;
+} );
+add_action( 'woocommerce_product_data_panels', function () {
+	global $post;
+	$k    = nr_known_product( wc_get_product( $post->ID ) );
+	$text = nr_known( 'families' )[ $k['family'] ?? '' ] ?? [];
+	$hint = function ( $v ) {
+		return $v ? 'খালি রাখলে দেখায়: ' . $v : 'খালি রাখলে এই ঘরটা পেজে দেখাবে না।';
+	};
+	echo '<div id="nr_product" class="panel woocommerce_options_panel hidden"><div class="options_group">';
+	woocommerce_wp_text_input( [ 'id' => '_nooriyah_family', 'label' => 'একই পণ্যের নাম', 'placeholder' => ! empty( $k['size'] ) ? $text['name'] : '', 'description' => 'এক পণ্যের কয়েক সাইজ যদি আলাদা আলাদা পণ্য হিসেবে থাকে, সবগুলোতে হুবহু একই নাম দিন। তখন দোকানে এক কার্ডে দেখাবে।' ] );
+	woocommerce_wp_text_input( [ 'id' => '_nooriyah_size', 'label' => 'সাইজ', 'placeholder' => $k['size'] ?? '৫০০ গ্রাম', 'description' => 'শুধু Simple product-এর জন্য।' ] );
+	woocommerce_wp_select( [ 'id' => '_nooriyah_lab', 'label' => 'ল্যাবে পরীক্ষিত', 'options' => [ '' => empty( $text['lab'] ) ? 'না' : 'হ্যাঁ (আগে থেকে)', 'yes' => 'হ্যাঁ, রিপোর্ট আছে', 'no' => 'না' ], 'description' => 'শুধু রিপোর্ট হাতে থাকলে "হ্যাঁ" দিন।' ] );
+	echo '</div><div class="options_group">';
+	foreach ( nr_fact_names() as $f => $label ) {
+		woocommerce_wp_textarea_input( [ 'id' => "_nooriyah_$f", 'label' => $label, 'rows' => 2, 'description' => $hint( $text['facts'][ $f ] ?? '' ) ] );
+	}
+	woocommerce_wp_text_input( [ 'id' => '_nooriyah_find', 'label' => 'খোঁজার বাড়তি শব্দ', 'placeholder' => $text['find'] ?? 'modhu honey', 'description' => 'ক্রেতা যেসব বানানে খোঁজেন, ফাঁকা দিয়ে লিখুন।' ] );
+	echo '</div><div class="options_group">';
+	$made = nr_item( $post->ID );
+	$now  = function ( $v ) {
+		return $v && ! nr_isbn( $v ) ? 'খালি রাখলে দেখায়: ' . $v : 'খালি রাখলে English পেজেও বাংলাটাই দেখায়।';
+	};
+	woocommerce_wp_text_input( [ 'id' => '_nooriyah_en_name', 'label' => 'English নাম', 'description' => $now( $made['en'] ?? '' ) ] );
+	woocommerce_wp_textarea_input( [ 'id' => '_nooriyah_en_short', 'label' => 'English-এ এক লাইনের কথা', 'rows' => 2, 'description' => $now( $made['en_short'] ?? '' ) ] );
+	woocommerce_wp_textarea_input( [ 'id' => '_nooriyah_en_more', 'label' => 'English-এ বিস্তারিত', 'rows' => 4, 'description' => 'খালি রাখলে English পেজে "বিস্তারিত" অংশটা থাকে না।' ] );
+	echo '<p class="form-field">কোনো ঘর একেবারে লুকাতে চাইলে সেখানে শুধু একটা - লিখুন।</p></div></div>';
+} );
+add_action( 'woocommerce_admin_process_product_object', function ( $p ) {
+	// nonce আর অনুমতি WooCommerce আগেই দেখে নেয়
+	foreach ( array_merge( [ 'family', 'size', 'lab', 'find', 'en_name', 'en_short', 'en_more' ], array_keys( nr_fact_names() ) ) as $f ) {
+		if ( isset( $_POST[ "_nooriyah_$f" ] ) ) { // phpcs:ignore
+			$v = sanitize_textarea_field( wp_unslash( $_POST[ "_nooriyah_$f" ] ) ); // phpcs:ignore
+			'' === $v ? $p->delete_meta_data( "_nooriyah_$f" ) : $p->update_meta_data( "_nooriyah_$f", $v );
+		}
+	}
+} );
+
+/* ── থিম চালু করার পরে একটা খবর ── */
+add_action( 'admin_notices', function () {
+	if ( current_user_can( 'edit_theme_options' ) && ! get_option( 'nooriyah_setup_seen' ) && 'appearance_page_nooriyah' !== get_current_screen()->id ) {
+		echo '<div class="notice notice-info"><p><b>NOORIYAH থিম চালু হয়েছে।</b> বাকি কাজগুলো একবার দেখে নিন: <a href="' . esc_url( admin_url( 'themes.php?page=nooriyah' ) ) . '">NOORIYAH সেটআপ</a></p></div>';
+	}
+} );
+add_action( 'admin_menu', function () {
+	add_theme_page( 'NOORIYAH সেটআপ', 'NOORIYAH সেটআপ', 'edit_theme_options', 'nooriyah', 'nr_setup_page' );
+} );
+
+add_action( 'admin_post_nooriyah', function () {
+	if ( ! current_user_can( 'edit_theme_options' ) || ! current_user_can( 'publish_pages' ) ) {
+		wp_die( 'এই কাজের অনুমতি নেই।' );
+	}
+	check_admin_referer( 'nooriyah' );
+	$do = sanitize_key( $_POST['do'] ?? '' );
+	if ( 'pages' === $do ) {
+		foreach ( [ 'verify' => [ 'যাচাই ও ফেরত', 'jachai' ], 'about' => [ 'আমাদের কথা', 'amader-kotha' ], 'contact' => [ 'যোগাযোগ', 'jogajog' ] ] as $k => $x ) {
+			if ( ! nr_template_page( $k ) ) {
+				wp_insert_post( [ 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => $x[0], 'post_name' => $x[1], 'page_template' => "templates/$k.php" ] );
+			}
+		}
+	} elseif ( 'fresh' === $do && function_exists( 'nr_forget_catalog' ) ) {
+		nr_forget_catalog();
+	} elseif ( 'english' === $do ) {
+		$rows = [];
+		foreach ( nr_lines( sanitize_textarea_field( wp_unslash( $_POST['lines'] ?? '' ) ) ) as $bangla => $english ) {
+			$rows[] = "$bangla = $english";
+		}
+		update_option( 'nooriyah_english', implode( "\n", $rows ), false );
+		// যেগুলো এইমাত্র লেখা হলো সেগুলো আর বাকির তালিকায় নেই
+		$known = nr_lines( implode( "\n", $rows ) );
+		update_option( 'nooriyah_english_left', array_values( array_filter( (array) get_option( 'nooriyah_english_left', [] ), function ( $t ) use ( $known ) {
+			return ! isset( $known[ $t ] );
+		} ) ), false );
+		if ( function_exists( 'nr_forget_catalog' ) ) {
+			nr_forget_catalog();
+		}
+	} elseif ( 'left' === $do ) {
+		delete_option( 'nooriyah_english_left' );
+	}
+	wp_safe_redirect( admin_url( 'themes.php?page=nooriyah&done=' . $do ) );
+	exit;
+} );
+function nr_template_page( $key ) {
+	$ids = get_posts( [ 'post_type' => 'page', 'post_status' => 'publish', 'numberposts' => 1, 'fields' => 'ids', 'meta_key' => '_wp_page_template', 'meta_value' => "templates/$key.php" ] );
+	return $ids ? $ids[0] : 0;
+}
+
+/** হোম একজন নতুন ক্রেতার মতো খুলে দেখা: page cache আটকায় এমন কিছু আছে কি না। */
+function nr_check_home() {
+	$t = microtime( true );
+	$r = wp_remote_get( home_url( '/' ), [ 'timeout' => 20, 'sslverify' => false, 'headers' => [ 'Accept' => 'text/html' ] ] );
+	if ( is_wp_error( $r ) ) {
+		return [ 'error' => $r->get_error_message() ];
+	}
+	$names = [];
+	foreach ( wp_remote_retrieve_cookies( $r ) as $c ) {
+		$names[] = $c->name;
+	}
+	return [ 'time' => microtime( true ) - $t, 'code' => wp_remote_retrieve_response_code( $r ), 'cookies' => $names, 'cache' => (string) wp_remote_retrieve_header( $r, 'cache-control' ), 'kb' => strlen( wp_remote_retrieve_body( $r ) ) / 1024 ];
+}
+
+/** চালু প্লাগইনের মধ্যে কে session_start() ডাকে। শুধু পড়ে, কিছু বদলায় না। */
+function nr_who_starts_session() {
+	$found = [];
+	$names = get_plugins();
+	$stop  = microtime( true ) + 25;
+	foreach ( (array) get_option( 'active_plugins' ) as $file ) {
+		$dir   = dirname( WP_PLUGIN_DIR . "/$file" );
+		$files = WP_PLUGIN_DIR === $dir ? [ WP_PLUGIN_DIR . "/$file" ] : new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS ) );
+		foreach ( $files as $f ) {
+			$f = (string) $f;
+			if ( microtime( true ) > $stop ) {
+				return [ $found, false ];
+			}
+			if ( '.php' === substr( $f, -4 ) && is_readable( $f ) && filesize( $f ) < 1500000 && preg_match( '/^(?!\s*(?:\*|\/\/|#)).*\bsession_start\s*\(/m', file_get_contents( $f ) ) ) { // phpcs:ignore
+				$found[ $names[ $file ]['Name'] ?? $file ][] = str_replace( WP_PLUGIN_DIR . '/', '', $f );
+			}
+		}
+	}
+	return [ $found, true ];
+}
+
+/** English অংশ: কী বাংলায় রয়ে গেছে আর নিজের অনুবাদ লেখার জায়গা। */
+function nr_setup_english( $form ) {
+	echo '<h2>English ভার্সন</h2>';
+	if ( ! nr_has_english() ) {
+		echo '<p>' . ( nr_translator() ? esc_html( nr_translator() ) . ' প্লাগইন চালু আছে, তাই থিমের নিজের English বন্ধ। থিমেরটা চাইলে ওই প্লাগইন বন্ধ করুন।' : ( nr_opt( 'english' ) ? 'Settings > Permalinks থেকে "Post name" বেছে নিলে চালু হবে।' : 'Customize > NOORIYAH > দোকানের তথ্য থেকে বন্ধ করা আছে।' ) ) . '</p>';
+		return;
+	}
+	$todo = [];
+	foreach ( nr_items() as $i ) {
+		if ( nr_isbn( $i['en'] ) || nr_isbn( $i['en_short'] ) ) {
+			$todo[] = '<a href="' . esc_url( get_edit_post_link( $i['sizes'][0]['page'] ) ) . '">' . esc_html( $i['name'] ) . '</a>';
+		}
+	}
+	$left = (array) get_option( 'nooriyah_english_left', [] );
+	echo '<p style="max-width:900px">চালু আছে: <a href="' . esc_url( home_url( '/en/' ) ) . '">' . esc_html( home_url( '/en/' ) ) . '</a>। দাম, স্টক আর অর্ডার দুই ভাষায় একই। নতুন বাংলা লেখা যোগ করলে তার English এখানে লিখে দিন, না দিলে সেটুকু বাংলাতেই দেখায়।</p>';
+	if ( $todo ) {
+		echo '<p style="max-width:900px"><b>English নাম বা এক লাইনের কথা বাকি:</b> ' . implode( ', ', $todo ) . '</p>'; // phpcs:ignore
+	}
+	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="max-width:900px">';
+	wp_nonce_field( 'nooriyah' );
+	echo '<input type="hidden" name="action" value="nooriyah"><input type="hidden" name="do" value="english"><label for="nr-lines"><b>আপনার নিজের অনুবাদ</b>, প্রতি লাইনে একটা: <code>বাংলা লেখা = English text</code></label><textarea id="nr-lines" name="lines" rows="8" class="large-text">' . esc_textarea( get_option( 'nooriyah_english', '' ) ) . '</textarea>';
+	if ( $left ) {
+		echo '<details style="margin:0 0 12px"><summary>English পেজে বাংলায় দেখা গেছে ' . esc_html( nr_bn( count( $left ) ) ) . 'টা লেখা</summary><p>দরকারি লাইনগুলো উপরে কপি করে = এর পরে English লিখুন।</p><textarea rows="8" class="large-text" readonly>' . esc_textarea( implode( " = \n", $left ) . ' = ' ) . '</textarea></details>';
+	} else {
+		echo '<p>লগইন থাকা অবস্থায় English পেজগুলো ঘুরে দেখুন, কোনো লেখা বাংলায় রয়ে গেলে তার তালিকা এখানে আসবে।</p>';
+	}
+	echo '<button class="button button-primary">অনুবাদ সেভ করুন</button></form><p></p>';
+	if ( $left ) {
+		$form( 'left', 'বাংলার তালিকাটা মুছে নতুন করে শুরু করুন' );
+	}
+}
+
+function nr_setup_page() {
+	update_option( 'nooriyah_setup_seen', 1, false );
+	$row = function ( $ok, $title, $text ) {
+		$mark = [ 'yes' => [ '#09784e', 'ঠিক আছে' ], 'todo' => [ '#b45309', 'কাজ বাকি' ], 'info' => [ '#475569', 'জেনে রাখুন' ] ][ $ok ];
+		echo '<tr><td style="width:110px"><b style="color:' . esc_attr( $mark[0] ) . '">' . esc_html( $mark[1] ) . '</b></td><td><b>' . esc_html( $title ) . '</b><br>' . wp_kses_post( $text ) . '</td></tr>';
+	};
+	$form = function ( $do, $label, $class = 'button' ) {
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline-block;margin:0 8px 8px 0">';
+		wp_nonce_field( 'nooriyah' );
+		echo '<input type="hidden" name="action" value="nooriyah"><input type="hidden" name="do" value="' . esc_attr( $do ) . '"><button class="' . esc_attr( $class ) . '">' . esc_html( $label ) . '</button></form>';
+	};
+	$link = function ( $path, $label ) {
+		return '<a href="' . esc_url( admin_url( $path ) ) . '">' . esc_html( $label ) . '</a>';
+	};
+	echo '<div class="wrap"><h1>NOORIYAH সেটআপ</h1>';
+	if ( ! empty( $_GET['done'] ) ) { // phpcs:ignore
+		echo '<div class="notice notice-success"><p>হয়ে গেছে।</p></div>';
+	}
+	echo '<table class="widefat striped" style="max-width:900px;margin:16px 0"><tbody>';
+	if ( ! function_exists( 'nr_catalog' ) ) {
+		$row( 'todo', 'WooCommerce', 'WooCommerce চালু নেই। আগে ' . $link( 'plugins.php', 'Plugins' ) . ' থেকে চালু করুন।' );
+		echo '</tbody></table></div>';
+		return;
+	}
+	$c     = nr_catalog();
+	$cards = count( nr_items() );
+	$none  = array_filter( nr_items(), function ( $i ) {
+		return ! $i['cat'];
+	} );
+	$row( 'yes', 'পণ্য', 'WooCommerce-এর ' . nr_bn( count( $c['map'] ) ) . 'টা পণ্য দোকানে ' . nr_bn( $cards ) . 'টা কার্ডে দেখাচ্ছে (একই পণ্যের আলাদা সাইজ এক কার্ডে)। দাম বা স্টক বদলাতে ' . $link( 'edit.php?post_type=product', 'Products' ) . '।' );
+	if ( $none ) {
+		$row( 'info', 'তাক ছাড়া পণ্য', esc_html( implode( ', ', array_slice( wp_list_pluck( $none, 'name' ), 0, 8 ) ) ) . '। এগুলোতে একটা category দিন, না দিলে দোকানের শেষে "অন্যান্য"-তে থাকে।' );
+	}
+	$row( get_option( 'permalink_structure' ) ? 'yes' : 'todo', 'পেজের ঠিকানা', get_option( 'permalink_structure' ) ? 'আগের লিংকগুলোই চলছে, থিম কোনো লিংক বদলায় না।' : $link( 'options-permalink.php', 'Settings > Permalinks' ) . ' থেকে "Post name" বেছে নিন।' );
+	$missing = array_filter( [ 'verify' => 'যাচাই ও ফেরত', 'about' => 'আমাদের কথা', 'contact' => 'যোগাযোগ' ], function ( $k ) {
+		return ! nr_template_page( $k );
+	}, ARRAY_FILTER_USE_KEY );
+	$row( $missing ? 'todo' : 'yes', 'নতুন তিনটা পেজ', $missing ? 'বাকি: ' . esc_html( implode( ', ', $missing ) ) . '। নিচের বোতামে তৈরি হয়ে মেনুতে চলে আসবে। আপনার আগের পেজে হাত পড়বে না।' : 'আছে, মেনুতেও দেখাচ্ছে।' );
+	foreach ( [ 'cart' => 'ব্যাগ', 'checkout' => 'চেকআউট' ] as $k => $name ) {
+		$p = get_post( wc_get_page_id( $k ) );
+		if ( ! $p || 'publish' !== $p->post_status ) {
+			$row( 'todo', $name, 'পেজ ঠিক করা নেই: ' . $link( 'admin.php?page=wc-settings&tab=advanced', 'WooCommerce > Settings > Advanced' ) . '।' );
+		} elseif ( has_block( "woocommerce/$k", $p ) ) {
+			$row( 'info', $name, "এই পেজে WooCommerce-এর Block আছে। থিমের ডিজাইন পেতে Block-এর জায়গায় শুধু <code>[woocommerce_$k]</code> রাখুন।" );
+		}
+	}
+	$rates = 0;
+	foreach ( array_merge( [ [ 'zone_id' => 0 ] ], WC_Shipping_Zones::get_zones() ) as $z ) {
+		$rates += count( ( new WC_Shipping_Zone( $z['zone_id'] ) )->get_shipping_methods( true ) );
+	}
+	$row( $rates ? 'yes' : 'todo', 'ডেলিভারি চার্জ', $rates ? 'WooCommerce-এ যেমন আছে তেমনই। পেজের লেখাটা (' . esc_html( nr_charge_line() ) . ') বদলাতে Customize।' : 'কোনো চার্জ সেট করা নেই: ' . $link( 'admin.php?page=wc-settings&tab=shipping', 'WooCommerce > Settings > Shipping' ) . '।' );
+
+	$h = nr_check_home();
+	if ( isset( $h['error'] ) ) {
+		$row( 'info', 'পেজ cache', 'সার্ভার নিজের হোম খুলতে পারেনি, তাই দেখা গেল না: ' . esc_html( $h['error'] ) );
+	} else {
+		$session = in_array( 'PHPSESSID', $h['cookies'], true );
+		$blocked = $session || preg_match( '/no-store|no-cache|private/', $h['cache'] );
+		$time    = 'হোম বানাতে সার্ভারের লাগল ' . nr_bn( round( $h['time'], 1 ) ) . ' সেকেন্ড। ';
+		if ( ! $blocked ) {
+			$row( 'yes', 'পেজ cache', $time . 'cache আটকানোর মতো কিছু পেলাম না। cache প্লাগইন চালু থাকলে পেজ প্রায় সাথে সাথে খুলবে।' );
+		} else {
+			$more = '';
+			if ( $session && isset( $_GET['who'] ) && check_admin_referer( 'nr_who', 'who' ) ) {
+				list( $who, $all ) = nr_who_starts_session();
+				$more = '<br><b>যেসব প্লাগইনের কোডে session আছে:</b> ' . ( $who ? esc_html( implode( ', ', array_keys( $who ) ) ) . '। staging-এ একটা একটা করে বন্ধ করে এই পেজ আবার খুলুন। যেটা বন্ধ করলে এই সতর্কতা চলে যায় সেটাই কারণ।' : 'পেলাম না।' ) . ( $all ? '' : ' (সময় শেষ, সব দেখা হয়নি)' );
+			} elseif ( $session ) {
+				$more = '<br><a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'themes.php?page=nooriyah' ), 'nr_who', 'who' ) ) . '">কোন প্লাগইন, খুঁজে দেখুন</a>';
+			}
+			$row( 'todo', 'পেজ cache আটকে আছে', $time . ( $session ? 'কোনো একটা প্লাগইন প্রত্যেক ক্রেতার জন্য আলাদা session খুলছে, তাই cache কাজ করে না আর প্রতি পেজে দেরি হয়।' : 'সার্ভার বলছে পেজ জমা রাখা যাবে না (<code>' . esc_html( $h['cache'] ) . '</code>)।' ) . $more );
+		}
+	}
+
+	$old = [];
+	foreach ( [ 'woodmart-core/woodmart-core.php' => 'WoodMart Core: WoodMart থিম ছাড়া কাজে লাগে না', 'woo-variation-swatches/woo-variation-swatches.php' => 'Variation Swatches: সাইজের বোতাম থিমেই আছে', 'elementor-pro/elementor-pro.php' => 'Elementor Pro: Elementor-এ বানানো কোনো পেজ না থাকলে', 'elementor/elementor.php' => 'Elementor: Elementor-এ বানানো কোনো পেজ না থাকলে' ] as $file => $why ) {
+		if ( is_plugin_active( $file ) ) {
+			$old[] = esc_html( $why );
+		}
+	}
+	if ( $old ) {
+		$pages = get_posts( [ 'post_type' => 'page', 'post_status' => 'publish', 'numberposts' => 30, 'meta_key' => '_elementor_edit_mode', 'meta_value' => 'builder' ] );
+		$row( 'info', 'যেগুলো আর না-ও লাগতে পারে', implode( '<br>', $old ) . '<br>আগে staging-এ বন্ধ করে দেখুন।' . ( $pages ? ' এখন Elementor-এ বানানো পেজ: ' . esc_html( implode( ', ', wp_list_pluck( $pages, 'post_title' ) ) ) . '।' : '' ) );
+	}
+	$theme_parts = array_intersect( array_keys( (array) get_option( 'elementor_pro_theme_builder_conditions', [] ) ), [ 'header', 'footer', 'single', 'single-product', 'archive', 'product-archive' ] );
+	if ( $theme_parts && is_plugin_active( 'elementor-pro/elementor-pro.php' ) ) {
+		$row( 'info', 'Elementor Theme Builder', 'Elementor-এ বানানো ' . esc_html( implode( ', ', $theme_parts ) ) . ' এই থিমেরটার জায়গা নিতে পারে। Templates > Theme Builder থেকে সেগুলো বন্ধ করুন।' );
+	}
+	echo '</tbody></table>';
+	if ( $missing ) {
+		$form( 'pages', 'পেজ তিনটা তৈরি করুন', 'button button-primary' );
+	}
+	echo '<a class="button" style="margin:0 8px 8px 0" href="' . esc_url( admin_url( 'customize.php?autofocus[panel]=nr' ) ) . '">ফোন, স্লাইড, রিভিউ বদলান</a>';
+	$form( 'fresh', 'দোকানের তালিকা নতুন করুন' );
+	nr_setup_english( $form );
+	echo '<h2>কোনটা কোথায় বদলাবেন</h2><table class="widefat striped" style="max-width:900px"><tbody>';
+	foreach ( [
+		'দাম, স্টক, ছবি, নাম' => 'Products > পণ্য খুলুন। সেভ করলেই দোকানে বদলে যায়।',
+		'"কোথা থেকে", "স্বাদ", ল্যাবের চিহ্ন' => 'Products > পণ্য > Product data-তে "NOORIYAH" ট্যাব।',
+		'হোমের স্লাইড আর ব্যানার' => 'Appearance > Customize > NOORIYAH।',
+		'পণ্যের English নাম আর লেখা' => 'Products > পণ্য > Product data-তে "NOORIYAH" ট্যাব।',
+		'বাকি English লেখা' => 'এই পেজের "English ভার্সন" অংশে।',
+		'"বেশি বিক্রি হচ্ছে"' => 'নিজে থেকেই: যেগুলো সত্যিই বেশি বিক্রি হয়েছে।',
+		'ডেলিভারি চার্জ' => 'WooCommerce > Settings > Shipping। পেজের লেখাটা Customize-এ।',
+	] as $what => $where ) {
+		echo '<tr><td style="width:260px"><b>' . esc_html( $what ) . '</b></td><td>' . esc_html( $where ) . '</td></tr>';
+	}
+	echo '</tbody></table></div>';
+}

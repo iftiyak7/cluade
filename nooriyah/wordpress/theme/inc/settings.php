@@ -1,0 +1,98 @@
+<?php
+defined( 'ABSPATH' ) || exit;
+
+/** Customizer-এর সব ঘর আর তাদের শুরুর মান। */
+function nr_defaults() {
+	static $d = null;
+	if ( null !== $d ) {
+		return $d;
+	}
+	$s = nr_known( 'site' );
+	$d = [
+		'phone' => $s['phone'], 'whatsapp' => $s['whatsapp'], 'email' => $s['email'], 'address' => $s['address'], 'hours' => $s['callHours'],
+		'facebook' => $s['facebook'], 'instagram' => $s['instagram'], 'tiktok' => $s['tiktok'], 'map' => $s['map'],
+		'charge_in' => 'ফ্রি', 'charge_out' => '৳১১০', 'refund_days' => '10', 'simple_checkout' => true, 'english' => true,
+	];
+	$slides = nr_known( 'slides' );
+	for ( $i = 1; $i <= 6; $i++ ) {
+		$x = $slides[ $i - 1 ] ?? [];
+		$d += [ "slide{$i}_heading" => $x['heading'] ?? '', "slide{$i}_text" => $x['text'] ?? '', "slide{$i}_button" => $x['button'] ?? '', "slide{$i}_product" => $x['product'] ?? 0, "slide{$i}_link" => '', "slide{$i}_wide" => '', "slide{$i}_phone" => '' ];
+	}
+	foreach ( nr_known( 'promos' ) as $i => $x ) {
+		$i++;
+		$d += [ "promo{$i}_product" => $x['product'], "promo{$i}_heading" => $x['heading'], "promo{$i}_text" => $x['text'], "promo{$i}_image" => '' ];
+	}
+	foreach ( nr_known( 'reviews' ) as $i => $x ) {
+		$i++;
+		$d += [ "review{$i}_text" => $x['text'], "review{$i}_who" => $x['who'], "review{$i}_what" => $x['what'] ];
+	}
+	return $d;
+}
+function nr_opt( $key ) {
+	return get_theme_mod( "nr_$key", nr_defaults()[ $key ] ?? '' );
+}
+
+add_action( 'customize_register', function ( $c ) {
+	$c->add_panel( 'nr', [ 'title' => 'NOORIYAH', 'priority' => 1, 'description' => 'দোকানের ফোন, হোমের স্লাইড, ছোট ব্যানার আর রিভিউ। পণ্যের দাম ও স্টক বদলাতে Products-এ যান।' ] );
+	$add = function ( $section, $key, $label, $type = 'text', $note = '' ) use ( $c ) {
+		$clean = [ 'text' => 'sanitize_text_field', 'textarea' => 'sanitize_textarea_field', 'url' => 'esc_url_raw', 'email' => 'sanitize_email', 'image' => 'absint', 'product' => 'absint', 'number' => 'absint', 'checkbox' => 'wp_validate_boolean' ];
+		$c->add_setting( "nr_$key", [ 'default' => nr_defaults()[ $key ], 'sanitize_callback' => $clean[ $type ] ] );
+		$args = [ 'label' => $label, 'section' => $section, 'description' => $note ];
+		if ( 'image' === $type ) {
+			$c->add_control( new WP_Customize_Media_Control( $c, "nr_$key", $args + [ 'mime_type' => 'image' ] ) );
+			return;
+		}
+		if ( 'product' === $type ) {
+			$args += [ 'type' => 'select', 'choices' => nr_product_choices() ];
+		}
+		$c->add_control( "nr_$key", $args + [ 'type' => $type ] );
+	};
+	$c->add_section( 'nr_shop', [ 'title' => 'দোকানের তথ্য', 'panel' => 'nr' ] );
+	foreach ( [ 'phone' => 'ফোন', 'whatsapp' => 'WhatsApp নম্বর (880 দিয়ে)', 'email' => 'ই-মেইল', 'address' => 'ঠিকানা', 'hours' => 'কখন কল ধরেন' ] as $k => $l ) {
+		$add( 'nr_shop', $k, $l );
+	}
+	$add( 'nr_shop', 'charge_in', 'যশোর শহরে ডেলিভারি', 'text', 'শুধু লেখা হিসেবে দেখায়। আসল চার্জ বদলাতে WooCommerce > Settings > Shipping।' );
+	$add( 'nr_shop', 'charge_out', 'সারা দেশে ডেলিভারি' );
+	$add( 'nr_shop', 'refund_days', 'ভেজাল হলে কতদিনে ফেরত (দিন)', 'number' );
+	foreach ( [ 'facebook' => 'Facebook', 'instagram' => 'Instagram', 'tiktok' => 'TikTok', 'map' => 'Google ম্যাপ' ] as $k => $l ) {
+		$add( 'nr_shop', $k, "$l লিংক", 'url' );
+	}
+	$add( 'nr_shop', 'simple_checkout', 'চেকআউটে শুধু নাম, মোবাইল আর ঠিকানা', 'checkbox', 'Checkout Field Editor প্লাগইন চালু থাকলে সেটার নিয়মই চলে।' );
+	$add( 'nr_shop', 'english', 'English ভার্সন চালু', 'checkbox', 'উপরে বাংলা / English বদলানোর লিংক থাকে। বন্ধ করলে /en/ পেজগুলো আর খোলে না।' );
+
+	for ( $i = 1; $i <= 6; $i++ ) {
+		$c->add_section( "nr_slide$i", [ 'title' => 'স্লাইড ' . nr_digits( $i ), 'panel' => 'nr', 'description' => 'শিরোনাম খালি রাখলে এই স্লাইড দেখাবে না।' ] );
+		$add( "nr_slide$i", "slide{$i}_heading", 'শিরোনাম' );
+		$add( "nr_slide$i", "slide{$i}_text", 'এক লাইনের কথা', 'textarea' );
+		$add( "nr_slide$i", "slide{$i}_button", 'বোতামের লেখা' );
+		$add( "nr_slide$i", "slide{$i}_product", 'পণ্য', 'product', 'বেছে দিলে দাম নিজে থেকেই আসবে।' );
+		$add( "nr_slide$i", "slide{$i}_link", 'অন্য কোথাও নিতে চাইলে লিংক', 'url', 'খালি থাকলে উপরের পণ্যে যায়।' );
+		$add( "nr_slide$i", "slide{$i}_wide", 'বড় পর্দার ছবি', 'image', '২০০০ × ৮৪৮। পণ্য ছবির ডান দিকে রাখুন, বাঁ দিক সবুজে ঢাকা পড়ে। ছবিতে লেখা বসাবেন না।' );
+		$add( "nr_slide$i", "slide{$i}_phone", 'ফোনের ছবি', 'image', '৮৪০ × ৫৮০। খালি থাকলে বড় ছবিটাই দেখায়।' );
+	}
+	foreach ( [ 1, 2 ] as $i ) {
+		$c->add_section( "nr_promo$i", [ 'title' => 'ছোট ব্যানার ' . nr_digits( $i ), 'panel' => 'nr' ] );
+		$add( "nr_promo$i", "promo{$i}_product", 'পণ্য', 'product' );
+		$add( "nr_promo$i", "promo{$i}_heading", 'শিরোনাম' );
+		$add( "nr_promo$i", "promo{$i}_text", 'এক লাইনের কথা' );
+		$add( "nr_promo$i", "promo{$i}_image", 'ছবি', 'image', '৭২০ × ৪৮০' );
+	}
+	$c->add_section( 'nr_reviews', [ 'title' => 'হোমের রিভিউ', 'panel' => 'nr', 'description' => 'শুধু আসল ক্রেতার লেখা দিন। লেখা খালি রাখলে সেটা দেখাবে না।' ] );
+	foreach ( [ 1, 2, 3 ] as $i ) {
+		$add( 'nr_reviews', "review{$i}_text", 'রিভিউ ' . nr_digits( $i ), 'textarea' );
+		$add( 'nr_reviews', "review{$i}_who", 'কে লিখেছেন' );
+		$add( 'nr_reviews', "review{$i}_what", 'কোথায়, কবে' );
+	}
+} );
+
+function nr_product_choices() {
+	$out = [ 0 => 'কোনো পণ্য নয়' ];
+	if ( function_exists( 'nr_catalog' ) ) {
+		foreach ( nr_catalog()['items'] as $item ) {
+			foreach ( $item['one'] ? [ $item['sizes'][0] ] : $item['sizes'] as $s ) {
+				$out[ $s['page'] ] = $item['name'] . ( $item['one'] ? '' : ', ' . $s['label'] );
+			}
+		}
+	}
+	return $out;
+}

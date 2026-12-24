@@ -4,7 +4,11 @@
   const { products: P, wa: WA } = window.NR;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const bn = (n) => Number(n).toLocaleString('en-IN').replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
+  // en/ ফোল্ডারের পেজগুলো English: t('বাংলা', 'English') থেকে ঠিক ভাষাটা নেয়
+  const EN = document.documentElement.lang === 'en';
+  const t = (bangla, english) => (EN ? english : bangla);
+  const ROOT = EN ? '../' : '';
+  const bn = (n) => { const s = Number(n).toLocaleString('en-IN'); return EN ? s : s.replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]); };
   const taka = (n) => `৳${bn(n)}`;
   const el = (tag, props = {}, ...kids) => {
     const e = Object.assign(document.createElement(tag), props);
@@ -12,10 +16,13 @@
     return e;
   };
   const icon = (name) => {
-    const t = document.createElement('template');
-    t.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${window.NR.icons[name]}</svg>`;
-    return t.content.firstChild;
+    const box = document.createElement('template');
+    box.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${window.NR.icons[name]}</svg>`;
+    return box.content.firstChild;
   };
+  const nameOf = (p) => (EN ? p.en : p.n);
+  /** সাইজের নাম এই ভাষায়। ব্যাগে সবসময় বাংলা নামটাই জমা থাকে, তাই ভাষা বদলালেও ব্যাগ একই। */
+  const sizeName = (p, z) => (EN && p.sizes.find((x) => x.l === z)?.e) || z;
 
   // ── ব্যাগ ──────────────────────────────────
   const KEY = 'nooriyah-bag-v1';
@@ -43,7 +50,7 @@
   const paintCount = () => {
     const n = read().reduce((a, l) => a + l.q, 0);
     $$('[data-count]').forEach((c) => { c.textContent = bn(n); c.dataset.n = n; });
-    $$('[data-bag-link]').forEach((a) => a.setAttribute('aria-label', n ? `ব্যাগ, ${bn(n)}টি পণ্য` : 'ব্যাগ, খালি'));
+    $$('[data-bag-link]').forEach((a) => a.setAttribute('aria-label', n ? t(`ব্যাগ, ${bn(n)}টি পণ্য`, `Cart, ${n} item${n > 1 ? 's' : ''}`) : t('ব্যাগ, খালি', 'Cart, empty')));
   };
   const say = (text) => { const s = $('#say'); if (s) { s.textContent = ''; requestAnimationFrame(() => { s.textContent = text; }); } };
 
@@ -52,11 +59,14 @@
     if (!b) return;
     addLine(b.dataset.add, b.dataset.size);
     b.classList.add('done');
-    say(`${P[b.dataset.add].n}, ${b.dataset.size} ব্যাগে রাখা হয়েছে`);
+    const p = P[b.dataset.add];
+    const what = `${nameOf(p)}, ${sizeName(p, b.dataset.size)}`;
+    say(t(`${what} ব্যাগে রাখা হয়েছে`, `${what} added to cart`));
     clearTimeout(b.t);
     b.t = setTimeout(() => b.classList.remove('done'), 1600);
   });
 
+  // @shared slider: WordPress থিমও এই অংশটা নেয়
   // ── হোমের স্লাইডার: আঙুলে সরে, নিজে থেকে বদলায়, ছুঁলে বা থামালে থামে ──
   const box = $('[data-slider]');
   if (box) {
@@ -78,7 +88,7 @@
     track.addEventListener('scroll', () => { clearTimeout(track.t); track.t = setTimeout(() => show(Math.round(track.scrollLeft / step())), 90); }, { passive: true });
     const held = (on) => {
       box.toggleAttribute('data-held', on);
-      hold.setAttribute('aria-label', on ? 'স্লাইড চালু করুন' : 'স্লাইড থামান');
+      hold.setAttribute('aria-label', on ? t('স্লাইড চালু করুন', 'Play slides') : t('স্লাইড থামান', 'Pause slides'));
     };
     const tick = () => { if (!busy && !document.hidden && !box.hasAttribute('data-held')) go(at + 1); };
     const restart = () => { clearInterval(timer); timer = setInterval(tick, 5500); };
@@ -96,7 +106,7 @@
   }
 
   // ── দোকান পেজ: কোন তাকে আছি ────────────────
-  const cats = $$('.catbar a');
+  const cats = $$('.catbar a[href^="#"]');
   if (cats.length && 'IntersectionObserver' in window) {
     const mark = (id) => cats.forEach((a) => {
       const on = a.hash === `#${id}`;
@@ -111,45 +121,48 @@
     look();
   }
 
+  // @end
   // ── খোঁজা: বাংলা, English বা Banglish ─────────
   const search = $('#search');
+  // @shared find: WordPress থিমও এই অংশটা নেয়
   const norm = (s) => s.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
-  const index = Object.entries(P).map(([s, p]) => ({ s, p, text: norm(`${p.n} ${p.en} ${p.f} ${p.cn}`) }));
   // "shorishar" আর "sorisar" যেন একই জিনিস খোঁজে
   const loose = (s) => s.replace(/sh/g, 's').replace(/ch|c/g, 'k').replace(/[aeiou]/g, '').replace(/h/g, '').replace(/(.)\1+/g, '$1');
-  const find = (q) => {
+  const find = (q, index) => {
     const words = norm(q).split(' ').filter(Boolean);
     if (!words.length) return index;
     const hit = index.filter((x) => words.every((w) => x.text.includes(w)));
     if (hit.length) return hit;
     return index.filter((x) => {
-      const t = x.text.split(' ').map(loose);
+      const all = x.text.split(' ').map(loose);
       return words.every((w) => {
         const l = loose(w);
         // "fuler" লিখলেও যেন "ful" মেলে
-        return l.length > 1 && t.some((y) => y.startsWith(l) || (y.length > 1 && l.startsWith(y) && l.length - y.length < 2));
+        return l.length > 1 && all.some((y) => y.startsWith(l) || (y.length > 1 && l.startsWith(y) && l.length - y.length < 2));
       });
     });
   };
+  // @end
+  const index = Object.entries(P).map(([s, p]) => ({ s, p, text: norm(`${p.n} ${p.en} ${p.f} ${p.cn}`) }));
   const pic = (p, src = p.img) => {
-    const box = el('span', { className: 'pic' }, el('img', { src: `img/${src}-s.webp`, alt: '', loading: 'lazy' }));
+    const box = el('span', { className: 'pic' }, el('img', { src: `${ROOT}img/${src}-s.webp`, alt: '', loading: 'lazy' }));
     return box;
   };
   const from = (p) => {
     const there = p.sizes.filter((x) => x.p && !x.out).map((x) => x.p);
     if (p.stock === false) return '';
-    if (!there.length) return 'দাম জেনে নিন';
-    return there.length > 1 ? `${taka(Math.min(...there))} থেকে` : taka(there[0]);
+    if (!there.length) return t('দাম জেনে নিন', 'Ask for price');
+    return there.length > 1 ? t(`${taka(Math.min(...there))} থেকে`, `From ${taka(Math.min(...there))}`) : taka(there[0]);
   };
   const paintHits = () => {
     const q = $('#q').value;
-    const hits = find(q);
+    const hits = find(q, index);
     $('#hits').replaceChildren(...hits.map(({ s, p }) => el('li', {}, el('a', { href: `${s}.html` },
       pic(p),
-      el('span', {}, el('b', { textContent: p.n }), el('i', { textContent: p.stock === false ? 'এখন স্টকে নেই' : p.cn })),
+      el('span', {}, el('b', { textContent: nameOf(p) }), el('i', { textContent: p.stock === false ? t('এখন স্টকে নেই', 'Out of stock now') : t(p.cn, p.ce) })),
       el('span', { className: 'hp', textContent: from(p) })))));
     $('#nohit').hidden = hits.length > 0;
-    $('#hit-count').textContent = q ? `${bn(hits.length)}টি পণ্য পাওয়া গেছে` : '';
+    $('#hit-count').textContent = q ? t(`${bn(hits.length)}টি পণ্য পাওয়া গেছে`, `${hits.length} product${hits.length === 1 ? '' : 's'} found`) : '';
   };
   $$('[data-open]').forEach((b) => b.addEventListener('click', () => {
     const d = $(`#${b.dataset.open}`);
@@ -172,7 +185,7 @@
       b.addEventListener('click', () => { n = Math.max(1, Math.min(99, n + d)); out.textContent = bn(n); onChange(n); });
       return b;
     };
-    const box = el('div', { className: 'qty' }, btn(-1, 'একটা কমান', 'minus'), out, btn(1, 'একটা বাড়ান', 'plus'));
+    const box = el('div', { className: 'qty' }, btn(-1, t('একটা কমান', 'One less'), 'minus'), out, btn(1, t('একটা বাড়ান', 'One more'), 'plus'));
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', name);
     return box;
@@ -189,29 +202,31 @@
       const z = size();
       const { p: price, w: was, img, h } = p.sizes.find((x) => x.l === z);
       const shot = $('#shot');
-      if (shot && !shot.src.endsWith(`/${img}.webp`)) { shot.removeAttribute('width'); shot.removeAttribute('height'); shot.src = `img/${img}.webp`; }
+      if (shot && !shot.src.endsWith(`/${img}.webp`)) { shot.removeAttribute('width'); shot.removeAttribute('height'); shot.src = `${ROOT}img/${img}.webp`; }
       shot?.style.setProperty('--s', h);
       const now = $('.now', buy);
+      const label = sizeName(p, z);
+      const times = t(`${label}, ${bn(q)}টি`, `${label}, ${q} pcs`);
       if (p.stock === false) return;
       if (price) {
-        const line = el('span', { className: 'price' }, el('small', { textContent: q > 1 ? `${z}, ${bn(q)}টি, প্রতিটি ${taka(price)}` : z }), el('b', { textContent: taka(price * q) }));
+        const line = el('span', { className: 'price' }, el('small', { textContent: q > 1 ? t(`${times}, প্রতিটি ${taka(price)}`, `${times}, ${taka(price)} each`) : label }), el('b', { textContent: taka(price * q) }));
         if (was) line.append(' ', el('s', { textContent: taka(was * q) }));
         now.replaceChildren(line);
         const short = line.cloneNode(true);
-        $('small', short).textContent = q > 1 ? `${z}, ${bn(q)}টি` : z;
+        $('small', short).textContent = q > 1 ? times : label;
         $('[data-bb]')?.replaceChildren(short);
       } else {
-        now.replaceChildren(el('p', { className: 'ask' }, `${z}: দাম WhatsApp-এ জানিয়ে দেব`));
+        now.replaceChildren(el('p', { className: 'ask' }, t(`${label}: দাম WhatsApp-এ জানিয়ে দেব`, `${label}: we will tell you the price on WhatsApp`)));
       }
       const wa = $('[data-wa-one]', buy);
-      if (wa) wa.href = `${WA}?text=${encodeURIComponent(`আসসালামু আলাইকুম, ${p.n} (${z}) ${bn(q)}টি নিতে চাই।`)}`;
+      if (wa) wa.href = `${WA}?text=${encodeURIComponent(t(`আসসালামু আলাইকুম, ${p.n} (${z}) ${bn(q)}টি নিতে চাই।`, `Assalamu alaikum, I would like to buy ${q} × ${p.en} (${label}).`))}`;
     };
-    $('[data-qty]', buy)?.replaceWith(stepper(1, (n) => { q = n; paint(); }, 'পরিমাণ'));
+    $('[data-qty]', buy)?.replaceWith(stepper(1, (n) => { q = n; paint(); }, t('পরিমাণ', 'Quantity')));
     $$('input[name="size"]', buy).forEach((i) => i.addEventListener('change', paint));
     $$('[data-put]').forEach((b) => b.addEventListener('click', () => {
       addLine(slug, size(), q);
-      $('[data-bb]')?.replaceChildren(el('a', { className: 'bb-link', href: 'bag.html', textContent: 'রাখা হয়েছে, ব্যাগ দেখুন' }));
-      $('.said', buy).replaceChildren('ব্যাগে রাখা হয়েছে। ', el('a', { href: 'bag.html', textContent: 'ব্যাগ দেখুন' }));
+      $('[data-bb]')?.replaceChildren(el('a', { className: 'bb-link', href: 'bag.html', textContent: t('রাখা হয়েছে, ব্যাগ দেখুন', 'Added, view cart') }));
+      $('.said', buy).replaceChildren(t('ব্যাগে রাখা হয়েছে। ', 'Added to cart. '), el('a', { href: 'bag.html', textContent: t('ব্যাগ দেখুন', 'View cart') }));
     }));
     paint();
   }
@@ -226,16 +241,17 @@
     const money = () => {
       const lines = read();
       const area = $('input[name="area"]:checked', form);
-      return { lines, sum: lines.reduce((a, l) => a + (priceOf(l) || 0) * l.q, 0), open: lines.filter((l) => !priceOf(l)).length, area: area.value, ship: Number(area.dataset.charge) };
+      return { lines, sum: lines.reduce((a, l) => a + (priceOf(l) || 0) * l.q, 0), open: lines.filter((l) => !priceOf(l)).length, area: area.nextElementSibling.firstChild.textContent, ship: Number(area.dataset.charge) };
     };
     const message = () => {
       const { lines, sum, open, area, ship } = money();
-      const row = (l, i) => `${bn(i + 1)}. ${P[l.s].n}, ${l.z} × ${bn(l.q)}${priceOf(l) ? ` = ${taka(priceOf(l) * l.q)}` : ' (দাম জানাবেন)'}`;
-      return ['আসসালামু আলাইকুম, NOORIYAH থেকে অর্ডার করতে চাই।', '', ...lines.map(row), '',
-        sum ? `পণ্যের দাম: ${taka(sum)}${open ? ` (আরও ${bn(open)}টি পণ্যের দাম বাকি)` : ''}` : '',
-        `ডেলিভারি (${area}): ${ship ? taka(ship) : 'ফ্রি'}`, sum && !open ? `মোট: ${taka(sum + ship)}` : '',
-        '', `নাম: ${val('name')}`, `ফোন: ${digits(val('phone'))}`, `ঠিকানা: ${val('address')}`,
-        `পেমেন্ট: ${form.elements.pay.value}`, val('note') ? `নোট: ${val('note')}` : '',
+      const row = (l, i) => `${bn(i + 1)}. ${nameOf(P[l.s])}, ${sizeName(P[l.s], l.z)} × ${bn(l.q)}${priceOf(l) ? ` = ${taka(priceOf(l) * l.q)}` : t(' (দাম জানাবেন)', ' (please tell me the price)')}`;
+      const line = (name, v) => `${name}: ${v}`;
+      return [t('আসসালামু আলাইকুম, NOORIYAH থেকে অর্ডার করতে চাই।', 'Assalamu alaikum, I would like to order from NOORIYAH.'), '', ...lines.map(row), '',
+        sum ? line(t('পণ্যের দাম', 'Subtotal'), taka(sum) + (open ? t(` (আরও ${bn(open)}টি পণ্যের দাম বাকি)`, ` (price pending for ${open} more)`) : '')) : '',
+        line(`${t('ডেলিভারি', 'Delivery')} (${area})`, ship ? taka(ship) : t('ফ্রি', 'Free')), sum && !open ? line(t('মোট', 'Total'), taka(sum + ship)) : '',
+        '', line(t('নাম', 'Name'), val('name')), line(t('ফোন', 'Phone'), digits(val('phone'))), line(t('ঠিকানা', 'Address'), val('address')),
+        line(t('পেমেন্ট', 'Payment'), $('input[name="pay"]:checked', form).nextElementSibling.textContent), val('note') ? line(t('নোট', 'Note'), val('note')) : '',
       ].filter((x, i, a) => x || a[i - 1]).join('\n');
     };
     const sync = () => { link.href = `${WA}?text=${encodeURIComponent(message())}`; };
@@ -245,32 +261,34 @@
       $('#empty').hidden = lines.length > 0;
       $('#lines').replaceChildren(...lines.map((l) => {
         const p = P[l.s];
-        const set = (q) => { const all = read(); const x = all.find((y) => y.s === l.s && y.z === l.z); x.q = q; write(all); l.q = q; total(); sumEl.textContent = priceOf(l) ? taka(priceOf(l) * q) : 'দাম জানাব'; };
-        const sumEl = el('span', { className: 'sum', textContent: priceOf(l) ? taka(priceOf(l) * l.q) : 'দাম জানাব' });
+        const ask = t('দাম জানাব', 'Price on request');
+        const set = (q) => { const all = read(); const x = all.find((y) => y.s === l.s && y.z === l.z); x.q = q; write(all); l.q = q; total(); sumEl.textContent = priceOf(l) ? taka(priceOf(l) * q) : ask; };
+        const sumEl = el('span', { className: 'sum', textContent: priceOf(l) ? taka(priceOf(l) * l.q) : ask });
         const drop = el('button', { type: 'button', className: 'drop' }, icon('trash'));
-        drop.setAttribute('aria-label', `${p.n} বাদ দিন`);
-        drop.addEventListener('click', () => { write(read().filter((y) => !(y.s === l.s && y.z === l.z))); draw(); say(`${p.n} বাদ দেওয়া হয়েছে`); });
+        drop.setAttribute('aria-label', t(`${p.n} বাদ দিন`, `Remove ${p.en}`));
+        drop.addEventListener('click', () => { write(read().filter((y) => !(y.s === l.s && y.z === l.z))); draw(); say(t(`${p.n} বাদ দেওয়া হয়েছে`, `${p.en} removed`)); });
         return el('li', { className: 'line' }, pic(p, sizeOf(l).img),
-          el('div', {}, el('b', {}, el('a', { href: `${l.s}.html`, textContent: p.n })), el('span', { className: 'meta', textContent: l.z }),
-            el('div', { className: 'row' }, stepper(l.q, set, `${p.n} কয়টি`), drop)),
+          el('div', {}, el('b', {}, el('a', { href: `${l.s}.html`, textContent: nameOf(p) })), el('span', { className: 'meta', textContent: sizeName(p, l.z) }),
+            el('div', { className: 'row' }, stepper(l.q, set, t(`${p.n} কয়টি`, `Quantity of ${p.en}`)), drop)),
           sumEl);
       }));
       total();
     };
     const total = () => {
         const m = money();
-        $('#sum').textContent = m.sum ? taka(m.sum) : 'জানিয়ে দেব';
+        const later = t('জানিয়ে দেব', 'We will tell you');
+        $('#sum').textContent = m.sum ? taka(m.sum) : later;
         $('#open-note').hidden = !m.open;
         $('#open-n').textContent = bn(m.open);
         $('#where').textContent = m.area;
-        $('#ship').textContent = m.ship ? taka(m.ship) : 'ফ্রি';
-        $('#all').textContent = m.sum ? taka(m.sum + m.ship) : 'জানিয়ে দেব';
+        $('#ship').textContent = m.ship ? taka(m.ship) : t('ফ্রি', 'Free');
+        $('#all').textContent = m.sum ? taka(m.sum + m.ship) : later;
         sync();
     };
     const rules = {
-      name: () => (val('name').length > 1 ? '' : 'আপনার নামটা লিখুন।'),
-      phone: () => (/^01[3-9]\d{8}$/.test(digits(val('phone'))) ? '' : '১১ সংখ্যার মোবাইল নম্বর লিখুন, যেমন 01712 345678।'),
-      address: () => (val('address').length > 9 ? '' : 'জেলা, থানা আর বাসা বা গ্রামের নাম লিখুন।'),
+      name: () => (val('name').length > 1 ? '' : t('আপনার নামটা লিখুন।', 'Please write your name.')),
+      phone: () => (/^01[3-9]\d{8}$/.test(digits(val('phone'))) ? '' : t('১১ সংখ্যার মোবাইল নম্বর লিখুন, যেমন 01712 345678।', 'Write an 11-digit mobile number, such as 01712 345678.')),
+      address: () => (val('address').length > 9 ? '' : t('জেলা, থানা আর বাসা বা গ্রামের নাম লিখুন।', 'Write the district, thana and house or village.')),
     };
     const check = (n) => {
       const bad = rules[n]();
@@ -292,20 +310,20 @@
     link.addEventListener('click', (e) => {
       if (!guard(e)) return;
       sync();
-      $('#sent').textContent = 'WhatsApp-এ মেসেজটা লেখা আছে, Send চাপলে আমরা পাব। তারপর ফোন বা WhatsApp-এ অর্ডার নিশ্চিত করব।';
+      $('#sent').textContent = t('WhatsApp-এ মেসেজটা লেখা আছে, Send চাপলে আমরা পাব। তারপর ফোন বা WhatsApp-এ অর্ডার নিশ্চিত করব।', 'The message is ready in WhatsApp. Press Send and we will get it, then confirm the order by phone or WhatsApp.');
     });
     $('#copy').addEventListener('click', async (e) => {
       if (!guard(e)) return;
       const text = message();
       try {
         await navigator.clipboard.writeText(text);
-        $('#sent').textContent = `মেসেজ কপি হয়েছে। Messenger বা SMS-এ পেস্ট করে পাঠান।`;
+        $('#sent').textContent = t('মেসেজ কপি হয়েছে। Messenger বা SMS-এ পেস্ট করে পাঠান।', 'Message copied. Paste it into Messenger or SMS and send.');
       } catch {
         const box = $('#plain');
         box.hidden = false;
         box.value = text;
         box.select();
-        $('#sent').textContent = 'নিচের লেখাটা কপি করে পাঠান।';
+        $('#sent').textContent = t('নিচের লেখাটা কপি করে পাঠান।', 'Copy the text below and send it.');
       }
     });
     draw();

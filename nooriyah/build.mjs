@@ -5,6 +5,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { site, categories, products, reviews, best, promise, normal } from './src/data.mjs';
 import * as policy from './src/policies.mjs';
+import { ICONS, waIcon } from './src/icons.mjs';
+import { SLIDES, CUTS, PROMOS } from './src/home.mjs';
+import { english, englishHtml } from './src/english.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = join(here, 'src');
@@ -18,31 +21,7 @@ const inCat = (id) => products.filter((p) => p.cat === id);
 const WA = `https://wa.me/${site.whatsapp}`;
 const wa = (text) => `${WA}?text=${encodeURIComponent(text)}`;
 
-const ICONS = {
-  search: '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
-  bag: '<path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/>',
-  menu: '<path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/>',
-  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
-  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
-  minus: '<path d="M5 12h14"/>',
-  down: '<path d="m6 9 6 6 6-6"/>',
-  check: '<path d="M20 6 9 17l-5-5"/>',
-  trash: '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
-  lab: '<path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/>',
-  cash: '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
-  truck: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
-  shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
-  home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-  phone: '<path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/>',
-  left: '<path d="m15 18-6-6 6-6"/>',
-  pause: '<path d="M10 5v14"/><path d="M15 5v14"/>',
-  play: '<path d="M8 5v14l11-7z"/>',
-  right: '<path d="m9 18 6-6-6-6"/>',
-  open: '<path d="M12 22v-9"/><path d="M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.66 1.66 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z"/><path d="M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13"/><path d="M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.64 1.64 0 0 0 1.63 0z"/>',
-  shelf: '<path d="M3 21V3"/><path d="M21 21V3"/><path d="M3 11h18"/><path d="M3 20h18"/><path d="M8 11V6"/><path d="M12 11V6"/><path d="M16 20v-5"/>',
-};
 const icon = (n, cls = '') => `<svg class="icon${cls ? ` ${cls}` : ''}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
-const waIcon = '<svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
 
 // webp ফাইলের মাপ, যাতে ছবি লোড হওয়ার সময় পেজ না লাফায়
 const webpSize = (file) => {
@@ -114,8 +93,11 @@ const store = {
   address: { '@type': 'PostalAddress', streetAddress: 'Jamrultala', addressLocality: 'Jashore Sadar', addressRegion: 'Jashore', addressCountry: 'BD' },
 };
 
+// ভাষা বদলানোর লিংক: পেজ তৈরি শেষ হলে নিচে ঠিক ঠিকানা বসে
+const LANG = (cls) => `<!--lang:${cls}-->`;
 const page = ({ file, title, desc, body, current = file, ld = [], order = true, head = '', bar = '' }) => {
-  const url = `${site.url}/${file === 'index.html' ? '' : file}`;
+  const path = file === 'index.html' ? '' : file;
+  const url = `${site.url}/${path}`;
   const mark = (h) => (h === current ? ' aria-current="page"' : '');
   return { file, html: `<!DOCTYPE html>
 <html lang="bn">
@@ -125,6 +107,9 @@ const page = ({ file, title, desc, body, current = file, ld = [], order = true, 
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${url}">
+<link rel="alternate" hreflang="bn" href="${url}">
+<link rel="alternate" hreflang="en" href="${site.url}/en/${path}">
+<link rel="alternate" hreflang="x-default" href="${url}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="NOORIYAH">
 <meta property="og:locale" content="bn_BD">
@@ -150,6 +135,7 @@ ${head}<link rel="stylesheet" href="site.css">
     <a class="logo" href="index.html" aria-label="NOORIYAH, হোমে যান">${img('logo-white', '')}</a>
     <button class="find" type="button" data-open="search">${icon('search')}<span>মধু, তেল, গুড় খুঁজুন</span></button>
     <nav aria-label="প্রধান মেনু">${NAV.map(([h, t]) => `<a href="${h}"${mark(h)}>${t}</a>`).join('')}</nav>
+    ${LANG('tool lang')}
     <a class="tool bag-link" href="bag.html" data-bag-link>${icon('bag')}<span class="txt">ব্যাগ</span><span class="count" data-count data-n="0">০</span></a>
   </div>
 </header>
@@ -184,6 +170,7 @@ ${order ? orderBand : ''}
 ${bar || `<nav class="thumbbar" aria-label="দ্রুত মেনু">
   <a href="index.html"${mark('index.html')}>${icon('home')}হোম</a>
   <a href="shop.html"${mark('shop.html')}>${icon('shelf')}দোকান</a>
+  <a href="bag.html"${mark('bag.html')} data-bag-link>${icon('bag')}ব্যাগ<span class="count" data-count data-n="0">০</span></a>
   <a href="${esc(wa('আসসালামু আলাইকুম, একটা কথা জানতে চাই।'))}">${waIcon}WhatsApp</a>
   <button type="button" data-open="menu">${icon('menu')}মেনু</button>
 </nav>`}
@@ -200,6 +187,7 @@ ${bar || `<nav class="thumbbar" aria-label="দ্রুত মেনু">
   <div class="search-top"><b>মেনু</b><button class="tool" type="button" data-close aria-label="বন্ধ করুন">${icon('x')}</button></div>
   <ul>
     ${[['index.html', 'হোম'], ...NAV, ['returns.html', 'ফেরত ও রিফান্ড'], ['bag.html', 'আপনার ব্যাগ']].map(([h, t]) => `<li><a href="${h}"${mark(h)}>${t}${icon('right')}</a></li>`).join('')}
+    <li>${LANG('')}</li>
   </ul>
   <div class="menu-call"><a class="btn btn-main" href="tel:${site.phoneIntl}">${icon('phone')}${site.phone}</a><p>কল ধরি ${site.callHours}</p></div>
 </dialog>
@@ -242,19 +230,6 @@ const row = (key) => {
   </div>
 </section>`;
 };
-// হোমের স্লাইডার। cut: ছবির বাঁ দিকের বাঁক (২৫৬০x১০৮৬ মাপে), ছবি: slide-নাম-p (ফোন), -1280, -2000
-const SLIDES = [
-  { pic: 'gur', slug: 'jhola-gur', href: 'shop.html#gur', h: 'শীতের রস, যশোরের গুড়', p: 'ঝোলা আর দানাদার, দুটোই আমাদের নিজেদের তত্ত্বাবধানে তৈরি।', go: 'গুড় দেখুন', alt: 'মাঠের ধারে কাঠের টেবিলে NOORIYAH ঝোলা গুড় আর দানাদার গুড়ের জার, পাশে রসের হাঁড়ি', cut: 'gur' },
-  { pic: 'oil', slug: 'mustard-oil', h: 'কাঠের ঘানির সরিষার তেল', p: 'দেশি সরিষার প্রথম চাপের তেল, JUST ল্যাবে পরীক্ষিত।', go: 'তেল নিন', alt: 'সরিষা ক্ষেতের সামনে NOORIYAH ৫ লিটার সরিষার তেল, পাশে সরিষার ফুল আর দানা', cut: 'oil' },
-  { pic: 'ajwa', slug: 'ajwa', h: 'আজওয়া খেজুর', p: 'ইফতার, নাস্তা আর মেহমানদারির জন্য।', go: 'খেজুর নিন', alt: 'কাঠের বাটিতে আজওয়া খেজুর', cut: 'ajwa' },
-  { pic: 'masala', slug: 'masala-combo', h: 'চার মসলা, এক কম্বো', p: 'হলুদ, ধনিয়া, মরিচ আর জিরা গুঁড়া একসাথে।', go: 'কম্বো নিন', alt: 'NOORIYAH হলুদ, ধনিয়া, মরিচ আর জিরা গুঁড়ার জার, সামনে গোটা মসলা', cut: 'ajwa' },
-  { pic: 'all', href: 'shop.html', h: 'আগে খুলে দেখুন, তারপর নিন', p: 'মধু, তেল, গুড়, মসলা: হাতে পেয়ে, দেখে, তারপর টাকা দিন।', go: 'সব পণ্য দেখুন', alt: 'NOORIYAH মরিচ গুঁড়া, কালোজিরা ফুলের মধু, সরিষার তেল, ঝোলা গুড় আর সুন্দরবনের মধু', cut: 'gur' },
-];
-const CUTS = {
-  gur: 'M1218 0C1204 15 1157 60 1136 90C1115 120 1102 151 1090 181C1078 211 1072 241 1064 271C1056 301 1052 332 1045 362C1038 392 1033 422 1024 452C1015 482 1002 513 990 543C978 573 963 603 954 633C945 663 939 694 936 724C933 754 934 784 936 814C938 844 942 875 948 905C954 935 965 965 975 995C985 1025 1004 1071 1010 1086',
-  oil: 'M1596 0C1575 15 1505 60 1470 90C1435 120 1409 151 1386 181C1363 211 1345 241 1330 271C1315 301 1304 332 1294 362C1284 392 1276 422 1268 452C1260 482 1253 513 1246 543C1239 573 1234 603 1228 633C1222 663 1216 694 1208 724C1200 754 1193 784 1180 814C1167 844 1153 875 1128 905C1103 935 1070 965 1030 995C990 1025 913 1071 890 1086',
-  ajwa: 'M1233 0C1219 15 1172 60 1151 90C1130 120 1115 151 1105 181C1095 211 1091 241 1090 271C1089 301 1090 332 1097 362C1104 392 1118 422 1131 452C1144 482 1166 513 1177 543C1188 573 1196 603 1197 633C1198 663 1189 694 1180 724C1171 754 1150 784 1141 814C1132 844 1125 875 1124 905C1123 935 1129 965 1135 995C1141 1025 1158 1071 1162 1086'
-};
 const slide = (s, i) => {
   const p = s.slug && bySlug(s.slug);
   const c = CUTS[s.cut];
@@ -269,11 +244,6 @@ const slide = (s, i) => {
       </div>
     </li>`;
 };
-// স্লাইডারের নিচের দুটো ছোট ব্যানার
-const PROMOS = [
-  { slug: 'sukkari', pic: 'promo-sukkari', h: 'সুক্কারি মুফাত্তাল', p: 'নাস্তা, ইফতার আর মেহমানদারির জন্য', warm: true },
-  { slug: 'kalojira-oil', pic: 'promo-kalojira', h: 'কালোজিরা তেল', p: 'খাবারে, মধুর সাথে, চুলে ও ত্বকে' },
-];
 
 const home = page({
   file: 'index.html',
@@ -588,13 +558,28 @@ writeFileSync(join(out, 'products.js'), `// build.mjs থেকে তৈরি,
   wa: WA,
   icons: Object.fromEntries(['plus', 'minus', 'trash'].map((k) => [k, ICONS[k]])),
   products: Object.fromEntries(products.map((p) => [p.slug, {
-    n: p.name, en: p.en, f: p.find, cn: cat(p.cat).name, img: picOf(p), stock: p.stock,
-    sizes: p.sizes.map((s) => ({ l: s.label, p: s.price, ...(s.was ? { w: s.was } : {}), ...(s.out || gone(p) ? { out: true } : {}), img: picOf(p, s), h: highOf(p, s) })),
+    n: p.name, en: english(p.name), f: `${p.find} ${p.en}`, cn: cat(p.cat).name, ce: english(cat(p.cat).name), img: picOf(p), stock: p.stock,
+    sizes: p.sizes.map((s) => ({ l: s.label, e: english(s.label), p: s.price, ...(s.was ? { w: s.was } : {}), ...(s.out || gone(p) ? { out: true } : {}), img: picOf(p, s), h: highOf(p, s) })),
   }])),
 }, null, 1)};\n`);
+// ── English: একই পেজ, লেখাগুলো src/english.txt থেকে, en/ ফোল্ডারে ──
+const switchTo = (html, en, file) => html.replace(/<!--lang:(.*?)-->/g, (_, cls) => `<a${cls ? ` class="${cls}"` : ''} href="${en ? '' : '../'}${en ? 'en/' : ''}${file}" lang="${en ? 'en' : 'bn'}" hreflang="${en ? 'en' : 'bn'}">${cls && en ? '<span class="full">English</span><span class="tiny">EN</span>' : en ? 'English' : 'বাংলা'}${cls ? '' : icon('right')}</a>`);
+const missing = new Set();
+mkdirSync(join(out, 'en'), { recursive: true });
+const inEnglish = pages.map((p) => ({
+  file: `en/${p.file}`,
+  html: switchTo(englishHtml(p.html, missing), false, p.file)
+    .replace('<html lang="bn">', '<html lang="en">').replace('content="bn_BD"', 'content="en_US"').replace('"inLanguage":"bn"', '"inLanguage":"en"')
+    .replace(/(<link rel="canonical" href="|<meta property="og:url" content=")(https:\/\/[^/"]+\/)/g, '$1$2en/')
+    .replace('fonts/anek-bangla-bn.woff2', 'fonts/anek-bangla-latin.woff2')
+    .replace(/((?:src|href|imagesrcset|srcset)=")((?:img|fonts)\/|site\.css|products\.js|app\.js)/g, '$1../$2').replace(/, img\//g, ', ../img/'),
+}));
+pages.forEach((p) => { p.html = switchTo(p.html, true, p.file); });
+if (missing.size) { console.error(`English বাকি (${missing.size}), src/english.txt-এ বসান:\n${[...missing].join('\n')}`); process.exit(1); }
+pages.push(...inEnglish);
 pages.forEach((p) => writeFileSync(join(out, p.file), p.html));
 const indexed = pages.filter((p) => !p.html.includes('content="noindex"'));
-writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${indexed.map((p) => `  <url><loc>${site.url}/${p.file === 'index.html' ? '' : p.file}</loc></url>`).join('\n')}\n</urlset>\n`);
+writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${indexed.map((p) => `  <url><loc>${site.url}/${p.file.replace(/(^|\/)index\.html$/, '$1')}</loc></url>`).join('\n')}\n</urlset>\n`);
 writeFileSync(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${site.url}/sitemap.xml\n`);
 
 // ── পরীক্ষা: ভাঙা লিংক, হারানো ছবি, ফাঁকা বন্ধনী ────────
@@ -606,10 +591,11 @@ for (const p of pages) {
   for (const [, u] of p.html.matchAll(/ (?:href|src)="([^"]+)"/g)) {
     if (/^(https?:|tel:|mailto:)/.test(u)) continue;
     const [f, h] = u.split('#');
-    if (f && !existsSync(join(out, f))) bad.push(`${p.file}: নেই: ${u}`);
-    else if (h && !ids[f || p.file]?.has(h)) bad.push(`${p.file}: জায়গা নেই: ${u}`);
+    const real = f ? join(dirname(p.file), f) : p.file;
+    if (!existsSync(join(out, real))) bad.push(`${p.file}: নেই: ${u}`);
+    else if (h && !ids[real]?.has(h)) bad.push(`${p.file}: জায়গা নেই: ${u}`);
   }
-  for (const [, list] of p.html.matchAll(/srcset="([^"]+)"/g)) for (const u of list.split(',').map((x) => x.trim().split(' ')[0])) if (!existsSync(join(out, u))) bad.push(`${p.file}: ছবি নেই: ${u}`);
+  for (const [, list] of p.html.matchAll(/srcset="([^"]+)"/g)) for (const u of list.split(',').map((x) => x.trim().split(' ')[0])) if (!existsSync(join(out, dirname(p.file), u))) bad.push(`${p.file}: ছবি নেই: ${u}`);
   if (/\[[ঀ-৿]/.test(p.html.replace(/<script[\s\S]*?<\/script>/g, ''))) bad.push(`${p.file}: ফাঁকা [বন্ধনী] রয়ে গেছে`);
   if (/undefined|\bNaN\b/.test(p.html)) bad.push(`${p.file}: undefined`);
 }

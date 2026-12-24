@@ -1,0 +1,101 @@
+// WordPress থিমের বাড়তি লেখার English। নিয়ম ../src/english.txt-এর মতোই: "বাংলা = English"।
+
+// ── পেজের নাম
+অর্ডার দিন = Checkout
+অর্ডার পেয়েছি = Order received
+আমার অ্যাকাউন্ট = My account
+লেখা = Articles
+মন্তব্য = Comments
+মন্তব্য লিখুন = Write a comment
+পাঠান = Send
+আগের = Previous
+পরের = Next
+এখানে এখনো কিছু নেই। = Nothing here yet.
+যে পেজ খুঁজছেন সেটা নেই বা সরানো হয়েছে। দোকান থেকে খুঁজে নিন। = The page you are looking for does not exist or has moved. Find it in the shop.
+অন্যান্য = Others
+রিভিউ = Reviews
+বিস্তারিত = Details
+দেখুন = View
+
+পরীক্ষা হয়েছে যশোর বিজ্ঞান ও প্রযুক্তি বিশ্ববিদ্যালয়ের ল্যাবে। ল্যাবের কথা শুধু এই ৫টা পণ্যের জন্য, বাকিগুলোর জন্য নয়। = They were tested at the lab of Jashore University of Science and Technology (JUST). The lab claim is for these 5 products only, not the rest.
+
+// ── ব্যাগ আর চেকআউট
+আপনার নাম = Your name
+মোবাইল নম্বর = Mobile number
+সম্পূর্ণ ঠিকানা = Full address
+গ্রাম বা বাসা, থানা, জেলা = House or village, thana, district
+কিছু বলার থাকলে = Anything to add?
+যেমন কখন পেলে সুবিধা = For example, the best time to deliver
+অর্ডার নিশ্চিত করুন = Confirm order
+পছন্দের জিনিস রাখলে এখানেই পাবেন। = Things you add will show up here.
+ক্যাশ অন ডেলিভারি। আগে কোনো টাকা দিতে হয় না। = Cash on delivery. Nothing to pay in advance.
+এরপর = What happens next
+ফোন বা WhatsApp-এ অর্ডার নিশ্চিত করব। পণ্য এলে ডেলিভারিকর্মীর সামনেই খুলে দেখে নিন, টাকা তার পরে। = We confirm your order by phone or WhatsApp. When it arrives, open it in front of the delivery person first and pay after that.
+অর্ডার নিয়ে কথা বলুন = Talk about this order
+আসসালামু আলাইকুম, আমার অর্ডার নম্বর {}। = Assalamu alaikum, my order number is {}.
+অর্ডার পৌঁছে দিতে আপনার নাম, নম্বর আর ঠিকানা লাগে। এই তথ্য কীভাবে রাখি তা পড়ুন: = We need your name, number and address to deliver the order. How we keep them:
+
+// ── আগের সাইটের ফেরত পেজ, বদলানোর আগ পর্যন্ত
+Welcome to TheNooriyah. আমরা চাই আপনি আমাদের পণ্য নিয়ে সন্তুষ্ট থাকুন। তবে কোনো কারণে যদি আপনি অসন্তুষ্ট হন, তাহলে নিচের নীতিমালা অনুযায়ী রিটার্ন ও রিফান্ড প্রযোজ্য হবে। = Welcome to TheNooriyah. We want you to be happy with our products. If for any reason you are not, returns and refunds follow the policy below.
+🔁 1. Return Policy (পণ্য ফেরত) = 🔁 1. Return Policy
+আপনি নিচের শর্তে পণ্য রিটার্ন করতে পারবেন: = You can return a product on these conditions:
+ডেলিভারির = After delivery,
+৩ দিনের মধ্যে = within 3 days
+রিটার্ন রিকোয়েস্ট করতে হবে = you must request the return
+পণ্য অবশ্যই = The product must be
+অব্যবহৃত (unused) = unused
+ও original condition-এ থাকতে হবে = and in its original condition
+প্যাকেজিং, ট্যাগ ও accessories অক্ষত থাকতে হবে = Packaging, tags and accessories must be intact
+❌ নিচের ক্ষেত্রে রিটার্ন গ্রহণযোগ্য নয়: = ❌ Returns are not accepted for:
+ব্যবহার করা পণ্য = Used products
+কাস্টমাইজড বা special order item = Customised or special order items
+অফার/discount এ কেনা কিছু পণ্য (যদি উল্লেখ থাকে) = Some products bought on offer or discount (if stated)
+💸 2. Refund Policy (রিফান্ড নীতি) = 💸 2. Refund Policy
+নিচের ক্ষেত্রে রিফান্ড প্রযোজ্য: = Refunds apply when:
+ভুল পণ্য পাঠানো হলে = The wrong product was sent
+পণ্য damaged বা defective হলে = The product is damaged or defective
+স্টক না থাকলে = The product is out of stock
+রিটার্ন যাচাই করার পর = After the return is checked,
+৫-৭ কার্যদিবসের মধ্যে = within 5-7 working days
+রিফান্ড দেওয়া হবে = the refund is paid
+রিফান্ড পেমেন্ট মেথড অনুযায়ী করা হবে (bKash / Nagad / Bank / COD adjustment) = Refunds follow the payment method (bKash / Nagad / Bank / COD adjustment)
+🚚 3. Exchange Policy (এক্সচেঞ্জ) = 🚚 3. Exchange Policy
+আপনি চাইলে পণ্য exchange করতে পারবেন যদি: = You can exchange a product if:
+সাইজ/ভ্যারিয়েশন সমস্যা থাকে = There is a size or variation problem
+পণ্য defective হয় = The product is defective
+👉 Exchange request করতে হবে = 👉 Request the exchange
+নিচের পণ্যগুলো রিটার্ন/রিফান্ডযোগ্য নয়: = These products cannot be returned or refunded:
+Opened বা used products = Opened or used products
+📦 5. Return Process (কিভাবে রিটার্ন করবেন) = 📦 5. Return Process
+রিটার্ন করার জন্য: = To return a product:
+আমাদের সাথে যোগাযোগ করুন = Contact us
+আপনার Order ID দিন = Give your Order ID
+সমস্যার ছবি/ভিডিও দিন (যদি থাকে) = Send a photo or video of the problem (if any)
+আমাদের নির্দেশনা অনুযায়ী পণ্য পাঠান = Send the product as we instruct
+যদি আমাদের ভুল হয় → আমরা shipping cost বহন করবো = If the mistake is ours → we pay the shipping cost
+যদি customer reason হয় → shipping cost customer বহন করবে = If the reason is the customer's → the customer pays the shipping cost
+Delivery charge সাধারণত non-refundable = The delivery charge is usually non-refundable
+COD order cancel করলে future order restrict হতে পারে = Cancelling a COD order may restrict future orders
+Fake claim করলে order reject করা হবে = Orders with a fake claim are rejected
+📞 8. যোগাযোগ (Contact Us) = 📞 8. Contact Us
+যদি Privacy Policy নিয়ে কোনো প্রশ্ন থাকে, আমাদের সাথে যোগাযোগ করুন: = If you have any question about the policy, contact us:
+
+// ── আগের সাইটের শর্তাবলী, যেটুকু নকশার লেখার থেকে আলাদা
+NOORIYAH যশোরের একটি খাদ্যপণ্যের ব্র্যান্ড। আমাদের পণ্য: মধু, কাঠের ঘানির সরিষার তেল, খেজুরের গুড়, খেজুর, বাদাম, বীজ ও মসলা। nooriyah.com.bd, আমাদের Facebook পেজ, WhatsApp বা ফোনে অর্ডার করলে আপনি এই শর্তাবলী, আমাদের = NOORIYAH is a food brand from Jashore. We sell honey, wooden ghani mustard oil, date gur, dates, nuts, seeds and spices. By ordering on nooriyah.com.bd, our Facebook page, WhatsApp or by phone, you accept these terms, our
+এবং = and
+মেনে নিচ্ছেন। = as well.
+ওয়েবসাইটে অর্ডার দিলে তা কেনার অনুরোধ হিসেবে গণ্য হয়। আমাদের পক্ষ থেকে ফোন, SMS বা WhatsApp এ নিশ্চিত করার পর অর্ডার চূড়ান্ত হয়। = An order on the website counts as a request to buy. It becomes final after we confirm it by phone, SMS or WhatsApp.
+স্টক শেষ হলে, মূল্যে স্পষ্ট ছাপা বা টাইপিং ভুল থাকলে বা ভুয়া অর্ডার হলে আমরা জানিয়ে অর্ডার বাতিল করতে পারি। এমন হলে অগ্রিম পরিশোধিত সম্পূর্ণ টাকা কর্তন ছাড়া ফেরত দেওয়া হবে। = If stock runs out, a price has an obvious misprint or the order is fake, we may cancel it after telling you. In that case any advance payment is refunded in full with no deduction.
+সব মূল্য বাংলাদেশি টাকায় (৳)। ডেলিভারি চার্জ আলাদাভাবে Checkout পেজে দেখানো হয়। = All prices are in Bangladeshi taka (৳). The delivery charge is shown separately at checkout.
+এলাকা = Area
+আনুমানিক সময় = Estimated time
+যশোর শহর = Jashore town
+১ থেকে ২ কার্যদিবস = 1 to 2 working days
+যশোরের বাইরে সারা বাংলাদেশ = Rest of Bangladesh
+উপরের সময় আনুমানিক। হরতাল, প্রাকৃতিক দুর্যোগ, ঈদের ছুটি বা কুরিয়ারের জটে দেরি হলে আমরা আপনাকে জানাব। = These times are estimates. If a strike, natural disaster, Eid holiday or courier backlog causes a delay, we will let you know.
+পণ্য কুরিয়ারে পাঠানোর আগে ফোন বা WhatsApp এ জানিয়ে বিনা খরচে অর্ডার বাতিল করা যাবে; অগ্রিম টাকা পুরো ফেরত দেওয়া হবে। = You can cancel free of charge by phone or WhatsApp before the product goes to the courier; any advance is refunded in full.
+পাঠানোর পর বাতিল করলে আসা যাওয়ার কুরিয়ার খরচ ও প্যাকেজিং চার্জ গ্রাহককে দিতে হবে। = If you cancel after it has been sent, you pay the courier cost both ways and the packaging charge.
+প্রাকৃতিক পণ্য হওয়ায় মৌসুম ও উৎসভেদে রঙ, ঘনত্ব, স্বাদ ও ঘ্রাণে পার্থক্য হতে পারে। মধু জমে যাওয়া, ঘানির তেলে তলানি পড়া বা গুড়ের রঙ ও নরম বা শক্ত ভাব, এগুলো ত্রুটি নয় (বিস্তারিত Refund & Returns Policy তে)। = As these are natural products, colour, thickness, taste and aroma can vary with the season and source. Honey setting, sediment in ghani oil, or the colour and firmness of gur are not faults (details in the Refund & Returns Policy).
+ওয়েবসাইটের স্বাস্থ্য সংক্রান্ত লেখা সাধারণ তথ্য, চিকিৎসা পরামর্শ নয়। ডায়াবেটিস, অ্যালার্জি, গর্ভাবস্থা বা নিয়মিত ওষুধ সেবনের ক্ষেত্রে নিজ চিকিৎসকের পরামর্শ নিন। এক বছরের কম বয়সী শিশুকে মধু খাওয়াবেন না। = Anything about health on this website is general information, not medical advice. If you have diabetes or an allergy, are pregnant or take regular medicine, ask your own doctor. Do not give honey to a child under one year old.
+প্যাকেটে লেখা নির্দেশনা অনুযায়ী সংরক্ষণ করুন। ভুলভাবে সংরক্ষণের কারণে নষ্ট হলে তার দায় NOORIYAH এর নয়। = Store products as the packet says. NOORIYAH is not responsible for spoilage caused by wrong storage.
+বারবার শর্ত ভাঙলে আমরা অ্যাকাউন্ট বন্ধ বা ভবিষ্যতে সেবা দেওয়া বন্ধ করতে পারি। = If the terms are broken repeatedly, we may close the account or stop serving you.
