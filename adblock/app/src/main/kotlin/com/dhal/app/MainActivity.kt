@@ -57,6 +57,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.dhal.app.browser.BrowserController
 import com.dhal.app.data.AppSettings
 import com.dhal.app.lists.ListId
@@ -71,6 +72,7 @@ import com.dhal.app.ui.SettingsScreen
 import com.dhal.app.ui.isDark
 import com.dhal.app.vpn.Protection
 import com.dhal.app.vpn.ProtectionState
+import com.dhal.app.vpn.restore
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
@@ -90,6 +92,12 @@ class MainActivity : AppCompatActivity() {
                 DhalTheme(s.theme) { AppShell(graph, s) }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val graph = (application as DhalApp).graph
+        lifecycleScope.launch { Protection.restore(this@MainActivity, graph.settings) }
     }
 }
 

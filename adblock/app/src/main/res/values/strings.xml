@@ -98,7 +98,7 @@
     <string name="settings_language">Language</string>
     <string name="settings_about">About</string>
     <string name="settings_limits">What Dhal cannot block</string>
-    <string name="limits_body">Blocking works by address. Ads that come from the same address as the content cannot be separated in other apps:\n\n• Video ads inside the YouTube app\n• Sponsored posts inside the Facebook, Instagram and TikTok apps\n\nOpen those sites in the built-in browser instead. It also filters inside the page, although YouTube and Facebook change often and an ad may sometimes appear.\n\nIf an app stops working, open Activity, find the blocked name and allow it, or add the app to “Apps without filtering”.</string>
+    <string name="limits_body">Blocking works by address. Ads that come from the same address as the content cannot be separated in other apps:\n\n• Video ads inside the YouTube app\n• Sponsored posts inside the Facebook, Instagram and TikTok apps\n\nOpen those sites in the built-in browser instead. It also filters inside the page, although YouTube and Facebook change often and an ad may sometimes appear.\n\nIf an app stops working, open Activity, find the blocked name and allow it, or add the app to “Apps without filtering”.\n\nIf the shield turns off by itself, the phone is closing Dhal to save battery. Remove the battery limit for Dhal in the phone\'s app settings, or turn on “Always-on VPN” for it in the VPN settings. Leave “Block connections without VPN” off.</string>
     <string name="settings_licences">Blocklists and licences</string>
     <string name="settings_clear_stats">Clear statistics</string>
     <string name="settings_clear_stats_done">Statistics cleared.</string>

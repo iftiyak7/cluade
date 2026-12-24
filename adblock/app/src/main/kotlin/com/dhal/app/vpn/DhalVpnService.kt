@@ -84,14 +84,13 @@ class DhalVpnService : VpnService() {
     }
 
     private suspend fun openTunnel(config: InterfaceConfig) {
-        val device = withContext(Dispatchers.IO) {
-            runCatching { buildInterface(config).establish() }
-                .onFailure { Log.e(TAG, "Could not create the VPN interface", it) }
-                .getOrNull()
-        }
+        val opened = withContext(Dispatchers.IO) { runCatching { buildInterface(config).establish() } }
+        opened.exceptionOrNull()?.let { Log.e(TAG, "Could not create the VPN interface", it) }
+        val device = opened.getOrNull()
         if (device == null) {
-            // null means the person withdrew the VPN permission, for example by starting another VPN app.
             stopProtection(ProtectionState.Failed(takenOver = false))
+            // No error and no interface: the VPN permission was withdrawn, for example by starting another VPN app.
+            if (opened.isSuccess) rememberWanted(false)
             return
         }
         val servers = PlainUpstream { network.servers(provider) }

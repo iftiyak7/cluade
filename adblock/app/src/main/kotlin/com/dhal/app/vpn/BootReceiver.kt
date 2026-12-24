@@ -9,15 +9,14 @@ import kotlinx.coroutines.launch
 /** Turns protection back on after the phone restarts or the app is updated. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val updated = intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
-        if (!updated && intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        val booted = intent.action == Intent.ACTION_BOOT_COMPLETED
+        if (!booted && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         val graph = (context.applicationContext as DhalApp).graph
         val pending = goAsync()
         graph.scope.launch {
             try {
-                val settings = graph.settings.current()
-                val wanted = settings.protectionWanted && (updated || settings.startOnBoot)
-                if (wanted && Protection.consentIntent(context) == null) Protection.start(context)
+                if (booted && !graph.settings.current().startOnBoot) graph.settings.update { it.copy(protectionWanted = false) }
+                Protection.restore(context, graph.settings)
             } finally {
                 pending.finish()
             }

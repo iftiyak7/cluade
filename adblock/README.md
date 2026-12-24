@@ -57,6 +57,9 @@ Optional test inputs:
 - `browser/`: EasyList rules, element hiding, WebView; `assets/page_script.js` runs inside pages
 - `data/`: settings and statistics; `ui/`: Compose screens
 
+If the app's process is killed, the filter comes back when the app is opened, and otherwise through a check every
+15 minutes (`vpn/Restore.kt`). Android's own "Always-on VPN" setting for Dhal brings it back at once.
+
 The activity log lives in memory only. Daily totals and settings are stored on the phone and are not backed up.
 
 ## Tested

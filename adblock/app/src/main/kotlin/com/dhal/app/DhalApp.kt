@@ -10,6 +10,7 @@ import com.dhal.app.lists.Downloader
 import com.dhal.app.lists.HttpDownloader
 import com.dhal.app.lists.ListRepository
 import com.dhal.app.lists.UpdateWorker
+import com.dhal.app.vpn.RestoreWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,6 +35,9 @@ open class DhalApp : Application() {
         UpdateWorker.runOnce(this)
         graph.scope.launch {
             graph.settings.data.map { it.updateOnWifiOnly }.distinctUntilChanged().collect { UpdateWorker.schedule(this@DhalApp, it) }
+        }
+        graph.scope.launch {
+            graph.settings.data.map { it.protectionWanted }.distinctUntilChanged().collect { RestoreWorker.schedule(this@DhalApp, it) }
         }
     }
 }
