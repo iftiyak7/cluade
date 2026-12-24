@@ -5,8 +5,9 @@ import { site } from './data.mjs';
 const tracked = (html) => (site.tracking ? html : '');
 const tracking = (html) => (site.tracking ? html
   : '<p>এই ওয়েবসাইটে এখন কোনো বিজ্ঞাপনের পিক্সেল বা অ্যানালিটিক্স নেই। আপনার ব্যাগে কী রেখেছেন, সেটা শুধু আপনার নিজের ব্রাউজারে জমা থাকে, আমাদের কাছে আসে না। WhatsApp-এ অর্ডার পাঠালে তবেই তথ্যগুলো আমরা পাই।</p>');
+const bnd = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 const charge = () => (site.deliveryCharge
-  ? 'ডেলিভারি চার্জ আলাদাভাবে ব্যাগের পেজে দেখানো হয়।'
+  ? `ডেলিভারি চার্জ যশোর শহরে ${site.deliveryCharge.jashore ? `${bnd(site.deliveryCharge.jashore)} টাকা` : 'ফ্রি'}, সারা দেশে ${bnd(site.deliveryCharge.outside)} টাকা। ব্যাগের পেজে মোট দামের সাথে দেখানো হয়।`
   : 'ডেলিভারি চার্জ আলাদা, অর্ডার নিশ্চিত করার সময় জানিয়ে দেওয়া হয়।');
 const delivery = () => (site.deliveryTime ? `<table>
   <thead><tr><th scope="col">এলাকা</th><th scope="col">আনুমানিক সময়</th></tr></thead>
