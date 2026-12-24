@@ -1,0 +1,33 @@
+# Jashore Bazar on a VPS. setup.sh runs this for you; settings come from deploy/.env.
+name: jashore-bazar
+services:
+  app:
+    build: ..
+    image: jashore-bazar:latest
+    restart: unless-stopped
+    init: true
+    environment:
+      SITE_URL: https://${DOMAIN:?set DOMAIN in deploy/.env}
+      SITE_NAME_BN: ${SITE_NAME_BN:-}
+      SITE_NAME_EN: ${SITE_NAME_EN:-}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+      SMS_URL: ${SMS_URL:-}
+    volumes:
+      - ${DATA_PATH:-/var/lib/jashore-bazar}:/data
+    ports:
+      - "127.0.0.1:${PORT:-18100}:3000"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    logging: &logs { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+
+  # Only for a server without CloudPanel: brings HTTPS by itself. Started with --profile caddy.
+  caddy:
+    image: caddy:2-alpine
+    profiles: [caddy]
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN} --to app:3000
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes: ["caddy:/data"]
+    logging: *logs
+volumes:
+  caddy:
