@@ -58,18 +58,20 @@ Optional test inputs:
 - `data/`: settings and statistics; `ui/`: Compose screens
 
 If the app's process is killed, the filter comes back when the app is opened, and otherwise through a check every
-15 minutes (`vpn/Restore.kt`). Android's own "Always-on VPN" setting for Dhal brings it back at once.
+15 minutes (`vpn/Restore.kt`). Android's own "Always-on VPN" setting for Dhal should do the same sooner (not tested).
 
 The activity log lives in memory only. Daily totals and settings are stored on the phone and are not backed up.
 
 ## Tested
 
-JVM and Robolectric tests, lint, and by hand on an Android 14 emulator: on, off, pause, blocked and allowed lookups,
-CNAME, TCP fallback, strict mode, excluded apps, own rules, network loss, app update. Page filtering was checked with
-real EasyList rules in desktop Chromium against test pages.
+JVM and Robolectric tests, lint, and by hand on an Android 14 emulator (partly the debug, partly the release build): the VPN
+permission dialog, on, off, pause, blocked and allowed lookups, CNAME, TCP fallback, strict mode, excluded apps, own
+rules, network loss, app update, phone restart, and recovery after the process was killed. Page filtering was checked
+with real EasyList rules in desktop Chromium against test pages.
 
-**Not tested:** a physical phone, the browser on the live YouTube and Facebook sites, restart after reboot, and battery
-managers of phone makers that may stop the service.
+**Not tested:** a physical phone, pages in the built-in browser on Android (WebView itself, also in Android's own test
+app, crashes on the software-emulated CPU that was available), the live YouTube and Facebook sites, and battery managers
+of phone makers.
 
 ## Lists and licences
 
