@@ -24,6 +24,7 @@ add_action( 'wp_enqueue_scripts', function () {
 		'ajax'  => class_exists( 'WC_AJAX' ) ? WC_AJAX::get_endpoint( '%%endpoint%%' ) : '',
 		'index' => rest_url( 'nooriyah/v1/search?v=' . ( function_exists( 'nr_catalog' ) ? nr_catalog()['made'] : 0 ) . ( nr_en() ? '&lang=en' : '' ) ),
 		'cart'  => nr_cart_url(),
+		'order' => function_exists( 'nr_one_page' ) && nr_one_page() ? wc_get_checkout_url() : '',
 		'wa'    => nr_wa( '' ),
 		// WooCommerce > Settings > Products-এ "ব্যাগে রাখলেই ব্যাগের পেজে যাবে" চালু থাকলে
 		'go'    => 'yes' === get_option( 'woocommerce_cart_redirect_after_add' ) ? apply_filters( 'woocommerce_add_to_cart_redirect', nr_cart_url(), null ) : '',

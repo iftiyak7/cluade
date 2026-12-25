@@ -211,6 +211,7 @@ function nr_setup_page() {
 			$row( 'info', $name, "এই পেজে WooCommerce-এর Block আছে। থিমের ডিজাইন পেতে Block-এর জায়গায় শুধু <code>[woocommerce_$k]</code> রাখুন।" );
 		}
 	}
+	$row( nr_one_page() ? 'yes' : 'info', 'ব্যাগ থেকেই অর্ডার', nr_one_page() ? 'চালু। ব্যাগের পেজেই নাম, মোবাইল আর ঠিকানা লিখে অর্ডার হয়, আলাদা চেকআউট পেজ লাগে না।' : 'বন্ধ, অর্ডারের জন্য আলাদা চেকআউট পেজ খোলে। চালু করতে Customize > NOORIYAH > দোকানের তথ্য।' );
 	$rates = 0;
 	foreach ( array_merge( [ [ 'zone_id' => 0 ] ], WC_Shipping_Zones::get_zones() ) as $z ) {
 		$rates += count( ( new WC_Shipping_Zone( $z['zone_id'] ) )->get_shipping_methods( true ) );

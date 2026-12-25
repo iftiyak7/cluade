@@ -30,6 +30,8 @@
   const paintCount = (n, sum = 0) => {
     $$('.nr-count').forEach((c) => { c.textContent = bn(n); c.dataset.n = n; c.dataset.sum = sum; });
     paintJar(n, sum);
+    // ব্যাগে কিছু থাকলে সোজা অর্ডারের পেজে, মাঝের redirect-টুকুও লাগে না
+    if (NR.order) $$('[data-bag-link]').forEach((a) => { a.href = n ? NR.order : NR.cart; });
     $$('[data-bag-link]').forEach((a) => a.setAttribute('aria-label', n ? t(`ব্যাগ, ${bn(n)}টি পণ্য`, `Cart, ${n} item${n > 1 ? 's' : ''}`) : t('ব্যাগ, খালি', 'Cart, empty')));
   };
   const fill = (d) => {
@@ -225,8 +227,9 @@
     $('[data-buy-now]')?.addEventListener('click', (e) => { e.preventDefault(); $('.single_add_to_cart_button', buy).click(); });
     const added = () => {
       dropIn($('.single_add_to_cart_button', buy));
-      $('.said', buy).replaceChildren(t('ব্যাগে রাখা হয়েছে। ', 'Added to cart. '), el('a', { href: NR.cart, textContent: t('ব্যাগ দেখুন', 'View cart') }));
-      $('[data-bb]')?.replaceChildren(el('a', { className: 'bb-link', href: NR.cart, textContent: t('রাখা হয়েছে, ব্যাগ দেখুন', 'Added, view cart') }));
+      const href = NR.order || NR.cart;
+      $('.said', buy).replaceChildren(t('ব্যাগে রাখা হয়েছে। ', 'Added to cart. '), el('a', { href, textContent: t('ব্যাগ দেখুন', 'View cart') }));
+      $('[data-bb]')?.replaceChildren(el('a', { className: 'bb-link', href, textContent: t('রাখা হয়েছে, ব্যাগ দেখুন', 'Added, view cart') }));
     };
     buy.addEventListener('submit', async (e) => {
       const b = $('.single_add_to_cart_button', buy);
@@ -279,5 +282,78 @@
       wait = setTimeout(() => { const b = $('.woocommerce-cart-form [name="update_cart"]'); if (b) { b.disabled = false; b.click(); } }, 500);
     });
     body.on('updated_wc_div wc_cart_emptied', () => { steppers(); count(true); });
+
+    // বাংলা সংখ্যায় মোবাইল নম্বর লিখলে WooCommerce ঘরটা লাল করে, তাই লেখার সাথেই বদলে নেওয়া
+    document.addEventListener('input', (e) => {
+      if (e.target.id === 'billing_phone' && /[০-৯]/.test(e.target.value)) e.target.value = e.target.value.replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+    }, true);
+    // হিসাব নতুন হলে WooCommerce খালি bKash ঘর দুটোকেও ভুল বলে লাল করে, ক্রেতা কিছু লেখার আগেই
+    body.on('updated_checkout', () => $$('.bk .woocommerce-invalid').forEach((x) => {
+      const i = $('input', x);
+      if (!i || i.value) return;
+      x.classList.toggle('woocommerce-invalid', false);
+      x.classList.toggle('woocommerce-invalid-required-field', false);
+      i.setAttribute('aria-invalid', 'false');
+    }));
+    // খালি ব্যাগে "ফিরিয়ে আনুন" চাপলে সোজা অর্ডারের পেজে ফেরে
+    if (NR.order) document.addEventListener('click', (e) => { if (e.target.closest('.restore-item')) e.stopPropagation(); }, true);
+
+    // ── ব্যাগের পেজ থেকেই অর্ডার (inc/onepage.php): পরিমাণ, সরানো, ফিরিয়ে আনা, কুপন ──
+    // বদলগুলো লুকানো ঘরে জমা হয়ে WooCommerce-এর নিজের update_checkout-এর সাথেই যায়, আলাদা অনুরোধ লাগে না
+    const box = $('.nr-order');
+    if (box) {
+      const sent = $('.nr-sent', box);
+      let later = 0; let last = null;
+      const held = (name) => $$('input', sent).find((i) => i.name === name);
+      const keep = (name, value) => { const i = held(name); if (i) i.value = value; else sent.append(el('input', { type: 'hidden', name, value })); };
+      const send = (ms) => { clearTimeout(later); later = setTimeout(() => { later = 0; body.trigger('update_checkout'); }, ms); };
+      const lines = () => $$('.nr-line', box);
+      const ready = () => {
+        lines().forEach((li) => {
+          const i = $('.quantity input', li);
+          if (!i || $('.step', li)) return;
+          i.removeAttribute('name');
+          const more = held(`nr_qty[${li.dataset.key}]`);
+          if (more && Number(more.value) > 0) i.value = more.value;
+          else if (more) li.hidden = true;
+        });
+        steppers();
+      };
+      ready();
+      box.addEventListener('change', (e) => {
+        const li = e.target.closest('.nr-line');
+        if (li && e.target.matches('.quantity input')) { keep(`nr_qty[${li.dataset.key}]`, e.target.value); send(450); }
+      });
+      const coupon = async () => {
+        const i = $('.nr-coupon input', box); const b = $('[data-coupon]', box); const said = $('.nr-coupon-said', box);
+        const code = i.value.trim();
+        if (!code) { i.focus(); return; }
+        b.disabled = true;
+        try {
+          said.innerHTML = await (await fetch(url('apply_coupon'), { method: 'POST', body: new URLSearchParams({ security: window.wc_checkout_params.apply_coupon_nonce, coupon_code: code }) })).text();
+          if (!$('.woocommerce-error, .is-error', said)) i.value = '';
+          body.trigger('update_checkout', { update_shipping_method: false });
+        } catch { said.textContent = t('কুপন দেওয়া গেল না, আবার চেষ্টা করুন।', 'Could not apply the coupon. Please try again.'); }
+        b.disabled = false;
+      };
+      box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('.nr-coupon input')) { e.preventDefault(); coupon(); } });
+      box.addEventListener('click', (e) => {
+        const li = e.target.closest('.nr-line');
+        const step = e.target.closest('.step button');
+        if (step) last = [li.dataset.key, step === step.parentElement.lastElementChild ? 1 : 0];
+        // শেষ জিনিসটা সরালে WooCommerce-এর নিজের লিংকেই যায়: খালি ব্যাগের পেজে "ফিরিয়ে আনুন" থাকে
+        if (li && e.target.closest('.remove') && lines().filter((x) => !x.hidden).length > 1) { e.preventDefault(); li.hidden = true; keep(`nr_qty[${li.dataset.key}]`, 0); send(0); say(t('বাদ দেওয়া হয়েছে', 'Removed')); }
+        const back = e.target.closest('[data-back]');
+        if (back) { held(`nr_qty[${back.dataset.back}]`)?.remove(); keep('nr_back', back.dataset.back); back.disabled = true; send(0); }
+        if (e.target.closest('[data-coupon]')) coupon();
+      });
+      body.on('updated_checkout', () => {
+        if (!later) sent.replaceChildren();
+        ready();
+        counted();
+        if (last && document.activeElement === document.body) lines().find((l) => l.dataset.key === last[0])?.querySelectorAll('.step button')[last[1]]?.focus({ preventScroll: true });
+        last = null;
+      });
+    }
   }
 }

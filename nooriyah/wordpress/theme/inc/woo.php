@@ -40,10 +40,13 @@ add_action( 'wp_loaded', function () {
 }, 15 );
 
 /** ব্যাগের গোনা আর মোট দাম (পাশের বয়ামে দেখায়)। */
-add_filter( 'woocommerce_add_to_cart_fragments', function ( $f ) {
-	$n = WC()->cart ? WC()->cart->get_cart_contents_count() : 0;
+function nr_count_html() {
+	$n   = WC()->cart ? WC()->cart->get_cart_contents_count() : 0;
 	$sum = WC()->cart ? round( (float) WC()->cart->get_displayed_subtotal() ) : 0;
-	$f['span.nr-count'] = '<span class="count nr-count" data-n="' . (int) $n . '" data-sum="' . $sum . '">' . nr_bn( $n ) . '</span>';
+	return '<span class="count nr-count" data-n="' . (int) $n . '" data-sum="' . $sum . '">' . nr_bn( $n ) . '</span>';
+}
+add_filter( 'woocommerce_add_to_cart_fragments', function ( $f ) {
+	$f['span.nr-count'] = nr_count_html();
 	return $f;
 } );
 
@@ -120,11 +123,17 @@ add_action( 'woocommerce_cart_is_empty', function () {
 	echo '<p class="note">পছন্দের জিনিস রাখলে এখানেই পাবেন।</p>';
 }, 20 );
 
-/** চেকআউট: নাম, মোবাইল, ঠিকানা। Checkout Field Editor চালু থাকলে তার নিয়মে হাত দিই না। */
-function nr_simple_checkout() {
-	return nr_opt( 'simple_checkout' ) && ! class_exists( 'THWCFD' ) && ! defined( 'THWCFD_VERSION' );
+/**
+ * চেকআউট: শুধু নাম, মোবাইল, ঠিকানা।
+ * ব্যাগের পেজ থেকেই অর্ডার চালু থাকলে Checkout Field Editor-এর বাড়তি ঘরও দেখায় না। আলাদা চেকআউট পেজ হলে তার নিয়মই চলে।
+ */
+function nr_field_editor() {
+	return class_exists( 'THWCFD' ) || defined( 'THWCFD_VERSION' );
 }
-add_filter( 'woocommerce_checkout_fields', function ( $f ) {
+function nr_simple_checkout() {
+	return nr_opt( 'simple_checkout' ) && ( nr_one_page() || ! nr_field_editor() );
+}
+function nr_three_fields( $f ) {
 	if ( ! nr_simple_checkout() ) {
 		return $f;
 	}
@@ -145,7 +154,12 @@ add_filter( 'woocommerce_checkout_fields', function ( $f ) {
 		$f['order']['order_comments'] = array_merge( $f['order']['order_comments'], [ 'label' => 'কিছু বলার থাকলে', 'placeholder' => 'যেমন কখন পেলে সুবিধা' ] );
 	}
 	return $f;
-}, 9 );
+}
+add_filter( 'woocommerce_checkout_fields', 'nr_three_fields', 9 );
+// ওই প্লাগইন তার ঘরগুলো 1000-এ বসায়, তাই তার পরে আরেকবার। CartFlows-এর ল্যান্ডিং পেজের ঘরে হাত দিই না।
+add_filter( 'woocommerce_checkout_fields', function ( $f ) {
+	return nr_field_editor() && ! is_singular( 'cartflows_step' ) && empty( $_POST['_wcf_checkout_id'] ) ? nr_three_fields( $f ) : $f; // phpcs:ignore
+}, 2000 );
 add_filter( 'woocommerce_ship_to_different_address_checked', function ( $on ) {
 	return nr_simple_checkout() ? false : $on;
 } );
@@ -173,7 +187,7 @@ add_filter( 'woocommerce_process_checkout_field_billing_phone', function ( $v ) 
 	return strtr( (string) $v, array_combine( [ '০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯' ], range( '0', '9' ) ) );
 } );
 add_filter( 'woocommerce_order_button_text', function () {
-	return 'অর্ডার নিশ্চিত করুন';
+	return nr_one_page() ? nr_t( 'অর্ডার করুন', 'Place order' ) : 'অর্ডার নিশ্চিত করুন';
 } );
 add_filter( 'woocommerce_order_button_html', function ( $html ) {
 	return str_replace( 'class="button', 'class="btn btn-main button', $html );

@@ -119,6 +119,7 @@ form.checkout { display: grid; gap: var(--space-lg); margin: 0; padding: 0; back
 .payment_methods label { font-weight: 600; }
 .payment_methods input[type="radio"] { vertical-align: middle; }
 .payment_methods input + label { vertical-align: middle; margin-inline-start: var(--space-xs); }
+.payment_methods input[style*="none"] + label { margin-inline-start: 0; }
 .payment_box { margin-block-start: var(--space-2xs); color: var(--color-muted); line-height: 1.55; }
 .woocommerce-terms-and-conditions-wrapper { margin-block-end: var(--space-sm); font-size: var(--text-md); color: var(--color-muted); line-height: 1.55; }
 .nr-simple .woocommerce-shipping-fields { display: none; }
@@ -182,12 +183,45 @@ form.checkout { display: grid; gap: var(--space-lg); margin: 0; padding: 0; back
   .woocommerce-cart .woocommerce:has(.woocommerce-cart-form), form.checkout { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-2xl); align-items: start; }
   .woocommerce-cart .woocommerce > .woocommerce-notices-wrapper { grid-column: 1 / -1; }
   .woocommerce-cart .woocommerce > .woocommerce-notices-wrapper:empty { display: none; }
-  form.checkout > :not(#customer_details, #order_review) { grid-column: 1 / -1; }
+  form.checkout > :not(#customer_details, #order_review, .nr-order) { grid-column: 1 / -1; }
+  /* ডান দিকের ঘর লম্বা হলে বাড়তি জায়গা ঠিকানার নিচে যায়, পণ্য আর ঠিকানার মাঝে না */
+  .nr-one form.checkout { grid-auto-flow: row dense; grid-template-rows: auto 1fr; row-gap: var(--space-xl); }
+  .nr-one form.checkout:has(> .woocommerce-NoticeGroup) { grid-template-rows: auto auto 1fr; }
+  .nr-one :is(.nr-order, #customer_details) { grid-column: 1; }
+  .nr-one #order_review { grid-column: 2; grid-row: span 2; }
   .cart_totals, #order_review { padding: var(--space-xl); }
   .woocommerce-account .woocommerce:has(.woocommerce-MyAccount-navigation) { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--space-xl); align-items: start; }
   .woocommerce-MyAccount-navigation ul { display: grid; }
   .woocommerce-MyAccount-navigation a { display: flex; }
 }
+
+/* ব্যাগের পেজ থেকেই অর্ডার: আগের ব্যাগের পেজের চেহারা, নিচে নাম-ঠিকানার ঘর */
+.nr-lines { list-style: none; margin: 0; padding: 0; border-block-start: 2px solid var(--color-ink); }
+.nr-line { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; grid-template-areas: "pic name sum" "pic qty drop"; gap: var(--space-2xs) var(--space-sm); align-items: center; padding-block: var(--space-sm); border-block-end: 1px solid var(--color-rule); }
+.nr-line[hidden] { display: none; }
+.nr-line > .pic, .nr-line > img { grid-area: pic; }
+.nr-line-name { grid-area: name; align-self: start; font-weight: 600; font-size: 1.0625rem; line-height: 1.35; }
+.nr-line-sum { grid-area: sum; align-self: start; text-align: end; font-weight: 600; font-size: 1.0625rem; }
+.nr-line-qty { grid-area: qty; }
+.nr-line .remove { grid-area: drop; justify-self: end; display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius-card); color: var(--color-muted); font-size: 1.75rem; line-height: 1; text-decoration: none; }
+.nr-line .remove:hover { background: var(--color-paper-2); color: var(--color-ink); }
+.nr-undo { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); padding-block: var(--space-2xs); border-block-end: 1px solid var(--color-rule); color: var(--color-muted); }
+.nr-undo button { flex: none; min-height: 48px; padding: 0; border: 0; background: transparent; color: var(--color-brand); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.nr-coupon { display: flex; gap: var(--space-xs); max-width: 420px; padding-block-start: var(--space-sm); }
+.shop-page .nr-coupon .input-text { flex: 1; min-width: 0; width: auto; }
+.nr-coupon .button { flex: none; }
+.nr-coupon-said > * { margin: var(--space-xs) 0 0; }
+.nr-one #order_review::before { content: "হিসাব"; }
+.nr-one:lang(en) #order_review::before { content: "Summary"; }
+.nr-one #order_review tbody { display: none; }
+.nr-one #order_review .order-total :is(th, td) { font-weight: 600; }
+.nr-one #customer_details .col-2:not(:has(.woocommerce-additional-fields__field-wrapper *, .shipping_address:not([style*="none"]))) { margin: 0; }
+.nr-one .form-row:last-child { margin-block-end: 0; }
+.nr-one .place-order { display: grid; gap: var(--space-xs); margin: 0; }
+.nr-one .woocommerce-terms-and-conditions-wrapper { margin: 0; order: 9; }
+.nr-one .woocommerce-terms-and-conditions-wrapper:has(#terms) { order: 0; }
+.nr-wa-order { display: none; }
+.nr-one .nr-wa-order { display: flex; width: 100%; min-height: 52px; font-size: 1.125rem; }
 
 /* প্রি-অর্ডার */
 .badge-brand { background: var(--color-brand); color: var(--color-white); }

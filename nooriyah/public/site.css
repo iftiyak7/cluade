@@ -539,6 +539,13 @@ dialog::backdrop { background: var(--color-scrim); }
   .lang .full { display: inline; }
   .lang .tiny { display: none; }
   .top .count { position: static; }
+  /* মেনুতে অনেক লিংক থাকলে সেগুলো আলাদা সারিতে নামে, খোঁজার ঘর চেপে যায় না */
+  :root:has(.top-many) { --banner-height: 124px; }
+  .top-many .top-in { flex-wrap: wrap; align-content: center; row-gap: var(--space-2xs); }
+  .top-many .find { flex: 0 1 560px; }
+  .top-many .find + nav { order: 9; flex: 1 0 100%; gap: 0; margin-inline: calc(-1 * var(--space-sm)); overflow-x: auto; scrollbar-width: none; }
+  .top-many .find ~ .tool { margin-inline-start: auto; }
+  .top-many .tool ~ .tool { margin-inline-start: 0; }
   .slider { padding-block-start: var(--space-md); }
   .slide-copy { padding-inline-start: var(--space-2xl); }
   .facts-bar ul { padding-block-start: var(--space-md); }

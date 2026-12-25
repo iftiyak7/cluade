@@ -11,7 +11,7 @@ function nr_defaults() {
 	$d = [
 		'phone' => $s['phone'], 'whatsapp' => $s['whatsapp'], 'email' => $s['email'], 'address' => $s['address'], 'hours' => $s['callHours'],
 		'facebook' => $s['facebook'], 'instagram' => $s['instagram'], 'tiktok' => $s['tiktok'], 'map' => $s['map'],
-		'charge_in' => 'ফ্রি', 'charge_out' => '৳১১০', 'refund_days' => '10', 'simple_checkout' => true, 'english' => true,
+		'charge_in' => 'ফ্রি', 'charge_out' => '৳১১০', 'refund_days' => '10', 'one_page' => true, 'simple_checkout' => true, 'english' => true,
 	];
 	$slides = nr_known( 'slides' );
 	for ( $i = 1; $i <= 6; $i++ ) {
@@ -57,7 +57,8 @@ add_action( 'customize_register', function ( $c ) {
 	foreach ( [ 'facebook' => 'Facebook', 'instagram' => 'Instagram', 'tiktok' => 'TikTok', 'map' => 'Google ম্যাপ' ] as $k => $l ) {
 		$add( 'nr_shop', $k, "$l লিংক", 'url' );
 	}
-	$add( 'nr_shop', 'simple_checkout', 'চেকআউটে শুধু নাম, মোবাইল আর ঠিকানা', 'checkbox', 'Checkout Field Editor প্লাগইন চালু থাকলে সেটার নিয়মই চলে।' );
+	$add( 'nr_shop', 'one_page', 'ব্যাগের পেজ থেকেই অর্ডার', 'checkbox', 'ব্যাগের পেজেই নাম, মোবাইল আর ঠিকানার ঘর থাকে। বন্ধ করলে অর্ডারের জন্য আগের মতো আলাদা পেজ খোলে।' );
+	$add( 'nr_shop', 'simple_checkout', 'চেকআউটে শুধু নাম, মোবাইল আর ঠিকানা', 'checkbox', 'Checkout Field Editor প্লাগইনে নিজের বানানো ঘরগুলো দেখাতে চাইলে এই টিক তুলে দিন।' );
 	$add( 'nr_shop', 'english', 'English ভার্সন চালু', 'checkbox', 'উপরে বাংলা / English বদলানোর লিংক থাকে। বন্ধ করলে /en/ পেজগুলো আর খোলে না।' );
 
 	for ( $i = 1; $i <= 6; $i++ ) {
