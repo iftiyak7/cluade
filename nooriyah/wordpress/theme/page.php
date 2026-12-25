@@ -12,7 +12,7 @@ while ( have_posts() ) :
 		continue;
 	}
 	if ( is_front_page() && nr_in_builder() && ! nr_opt( 'page_home' ) ) {
-		echo '<div class="container"><p class="builder-note"><b>এটা আপনার নিজের বানানো পুরোনো হোম।</b> ক্রেতারা এখন থিমের নতুন হোম দেখেন, তাই এখানে বদলালে দোকানে দেখাবে না। নতুন হোমটা Elementor-এ বদলাতে চাইলে Appearance > NOORIYAH সেটআপ-এ গিয়ে "হোম Elementor-এ আনুন" চাপুন।</p></div>';
+		echo '<div class="container"><p class="builder-note"><b>এটা আপনার পুরোনো হোম।</b> ক্রেতারা দেখেন নতুনটা, তাই এখানে বদলালে দোকানে দেখাবে না।' . ( function_exists( 'nr_home_waits' ) && nr_home_waits( get_the_ID() ) ? ' <a class="elementor-clickable" target="_top" href="' . esc_url( admin_url( 'post.php?post=' . get_the_ID() . '&action=elementor' ) ) . '">নতুন হোম খুলুন</a>' : '' ) . '</p></div>';
 	}
 	?>
 	<?php if ( ! is_front_page() ) : ?>

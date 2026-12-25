@@ -96,6 +96,10 @@ add_action( 'admin_post_nooriyah', function () {
 		set_transient( 'nooriyah_wrong_' . get_current_user_id(), $wrong, 60 );
 	}
 	nr_cache_stale();
+	if ( 'home' === $do && ! $wrong && ! empty( $_POST['open'] ) ) {
+		wp_safe_redirect( admin_url( 'post.php?post=' . (int) get_option( 'page_on_front' ) . '&action=elementor' ) );
+		exit;
+	}
 	wp_safe_redirect( admin_url( 'themes.php?page=nooriyah&done=' . ( $wrong ? 'wrong' : $do ) ) );
 	exit;
 } );

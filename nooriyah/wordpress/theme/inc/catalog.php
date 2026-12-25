@@ -280,8 +280,9 @@ function nr_cats() {
 	$known = nr_known( 'cats' );
 	foreach ( array_keys( $known + $terms ) as $slug ) {
 		$t = $terms[ $slug ] ?? null;
-		// অফার আলাদা তাক নয়, সেখানকার পণ্য নিজের তাকেই আছে
-		if ( ! $t || in_array( $slug, [ 'uncategorized', 'offers', 'offer' ], true ) || (int) get_option( 'default_product_cat' ) === $t->term_id ) {
+		// অফার আলাদা তাক নয়, সেখানকার পণ্য নিজের তাকেই আছে। WooCommerce-এর default তাক সাধারণত "Uncategorized",
+		// তবে মধুর মতো চেনা কোনো তাক default করা থাকলে সেটা দোকানেরই তাক
+		if ( ! $t || in_array( $slug, [ 'uncategorized', 'offers', 'offer' ], true ) || ( ! isset( $known[ $slug ] ) && (int) get_option( 'default_product_cat' ) === $t->term_id ) ) {
 			continue;
 		}
 		$k            = $known[ $slug ] ?? [];

@@ -155,7 +155,8 @@ form.checkout { display: grid; gap: var(--space-lg); margin: 0; padding: 0; back
 
 /* লেখা, ব্লগ */
 .text img, .built img { border-radius: var(--radius-card); }
-.builder-note { margin-block: var(--space-md); padding: var(--space-md); background: var(--color-lime); color: var(--color-ink); border-radius: var(--radius-card); }
+.builder-note { position: relative; z-index: 5; margin-block: var(--space-md); padding: var(--space-md); background: var(--color-lime); color: var(--color-ink); border-radius: var(--radius-card); }
+.builder-note a { color: inherit; font-weight: 700; text-decoration: underline; }
 .text :is(h1, h3, h4) { margin-block: var(--space-lg) var(--space-xs); }
 .text table { margin-block: var(--space-md); }
 .text .alignwide, .text .alignfull { max-width: none; }

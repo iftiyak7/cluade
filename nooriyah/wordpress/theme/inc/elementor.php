@@ -68,7 +68,10 @@ function nr_made_photo( $k, $made ) {
  * Elementor সেভ করার সময় শুরুর মানের সাথে মিলে গেলে সেটা লেখে না। তখন থিমের পরের ভার্সনে শুরুর লেখা বদলালে
  * দোকানদারের হোমও বদলে যেত। তাই আমাদের ব্লকের সব মান সবসময় লিখে রাখা।
  */
-add_filter( 'elementor/document/save/data', function ( $data ) {
+add_filter( 'elementor/document/save/data', function ( $data, $doc = null ) {
+	if ( $doc && wp_doing_ajax() && nr_old_home_tab( $doc->get_main_id(), $data['elements'] ?? [] ) ) {
+		throw new \Exception( 'এই ট্যাবে পুরোনো হোম খোলা আছে, তাই সেভ করিনি। পেজটা একবার reload করুন, নতুন হোম খুলবে।' );
+	}
 	$walk = function ( $els ) use ( &$walk ) {
 		foreach ( $els as &$e ) {
 			$type = preg_replace( '/^nr-/', '', $e['widgetType'] ?? '', 1, $ours );
@@ -85,7 +88,17 @@ add_filter( 'elementor/document/save/data', function ( $data ) {
 		$data['elements'] = $walk( $data['elements'] );
 	}
 	return $data;
-} );
+}, 10, 2 );
+
+/** নতুন হোম আনার আগে থেকে খোলা কোনো ট্যাব সেভ করতে চাইছে কি না। করতে দিলে নতুন হোমের জায়গায় পুরোনোটা বসে যেত। */
+function nr_old_home_tab( $id, $els ) {
+	$old = get_post_meta( $id, '_nooriyah_home', true ) ? (int) get_post_meta( $id, '_nooriyah_old_home', true ) : 0;
+	if ( ! $old || ! $els || ! is_array( $els ) || false !== strpos( (string) wp_json_encode( $els ), '"widgetType":"nr-' ) ) {
+		return false;
+	}
+	$was = json_decode( (string) get_post_meta( $old, '_elementor_data', true ), true );
+	return (bool) array_intersect( array_column( $els, 'id' ), array_column( is_array( $was ) ? $was : [], 'id' ) );
+}
 
 /** এই পেজে আমাদের ব্লক আছে কি না। */
 function nr_has_blocks() {
@@ -232,6 +245,30 @@ function nr_home_undo() {
 	nr_forget_builder_files( $id );
 	return '';
 }
+
+/** "Home" পেজটা কি এখনো পুরোনো হোম, অথচ ক্রেতা দেখেন থিমের নতুন হোম? যিনি সেটা বদলাতে পারেন শুধু তাঁর জন্য হ্যাঁ। */
+function nr_home_waits( $id ) {
+	return $id && 'page' === get_option( 'show_on_front' ) && (int) get_option( 'page_on_front' ) === (int) $id && ! nr_opt( 'page_home' ) && ! nr_built_home() && nr_can_build()
+		&& current_user_can( 'edit_theme_options' ) && current_user_can( 'publish_pages' ) && current_user_can( 'edit_post', $id );
+}
+// এমন অবস্থায় Elementor-এ "Home" খুললে আগে জিজ্ঞেস করা কোনটা চাই। সোজা পুরোনোটা খুললে মনে হয় সাইটটাই বদলায়নি।
+add_action( 'admin_action_elementor', function () {
+	$id = absint( $_GET['post'] ?? 0 ); // phpcs:ignore
+	if ( isset( $_GET['nr_old'] ) || ! nr_home_waits( $id ) ) { // phpcs:ignore
+		return;
+	}
+	$go = 'display:inline-block;margin:8px 0;padding:14px 26px;border:0;border-radius:10px;background:#09784e;color:#fff;font-family:inherit;font-size:18px;font-weight:600;line-height:1.3;cursor:pointer';
+	wp_die(
+		'<h1>কোন হোমটা খুলবেন?</h1>'
+		. '<p>ক্রেতারা এখন যে নতুন হোম দেখেন, সেটা এখনো Elementor-এ আনা হয়নি। নিচের বোতামে একবার চাপলেই চলে আসবে। এরপর থেকে "Home" খুললে সোজা নতুনটাই খুলবে।</p>'
+		. '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . wp_nonce_field( 'nooriyah', '_wpnonce', true, false )
+		. '<input type="hidden" name="action" value="nooriyah"><input type="hidden" name="open" value="1"><button name="do" value="home" style="' . esc_attr( $go ) . '">নতুন হোম খুলুন</button></form>'
+		. '<p>পুরোনো হোম মুছবে না, Pages-এ "পুরোনো হোম (ব্যাকআপ)" নামে খসড়া হয়ে থাকবে।</p>'
+		. '<p><a href="' . esc_url( admin_url( "post.php?post=$id&action=elementor&nr_old=1" ) ) . '">পুরোনো হোমটাই খুলুন</a> (এটা বদলালে দোকানে দেখাবে না)</p>',
+		'হোম খুলছেন',
+		[ 'response' => 200 ]
+	);
+}, 5 );
 
 function nr_edit_home_url() {
 	$b = nr_built_home();
