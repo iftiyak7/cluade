@@ -39,10 +39,11 @@ add_action( 'wp_loaded', function () {
 	// phpcs:enable
 }, 15 );
 
-/** ব্যাগের গোনা। */
+/** ব্যাগের গোনা আর মোট দাম (পাশের বয়ামে দেখায়)। */
 add_filter( 'woocommerce_add_to_cart_fragments', function ( $f ) {
 	$n = WC()->cart ? WC()->cart->get_cart_contents_count() : 0;
-	$f['span.nr-count'] = '<span class="count nr-count" data-n="' . (int) $n . '">' . nr_bn( $n ) . '</span>';
+	$sum = WC()->cart ? round( (float) WC()->cart->get_displayed_subtotal() ) : 0;
+	$f['span.nr-count'] = '<span class="count nr-count" data-n="' . (int) $n . '" data-sum="' . $sum . '">' . nr_bn( $n ) . '</span>';
 	return $f;
 } );
 

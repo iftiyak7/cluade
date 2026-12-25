@@ -7,7 +7,7 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'NR_VER', '1.1.0' );
+define( 'NR_VER', '1.2.0' );
 define( 'NR_DIR', get_template_directory() );
 define( 'NR_URI', get_template_directory_uri() );
 

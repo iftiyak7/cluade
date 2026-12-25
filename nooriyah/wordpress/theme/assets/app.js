@@ -25,9 +25,11 @@
   // ── ব্যাগ: গোনা আর রাখা ─────────────────────
   const cookie = (n) => (document.cookie.match(new RegExp(`(?:^|; )${n}=([^;]*)`)) || [])[1] || '';
   const url = (name) => NR.ajax.replace('%%endpoint%%', name);
-  const KEY = 'nooriyah-count';
-  const paintCount = (n) => {
-    $$('.nr-count').forEach((c) => { c.textContent = bn(n); c.dataset.n = n; });
+  const KEY = 'nooriyah-bag';
+  // @use jar
+  const paintCount = (n, sum = 0) => {
+    $$('.nr-count').forEach((c) => { c.textContent = bn(n); c.dataset.n = n; c.dataset.sum = sum; });
+    paintJar(n, sum);
     $$('[data-bag-link]').forEach((a) => a.setAttribute('aria-label', n ? t(`ব্যাগ, ${bn(n)}টি পণ্য`, `Cart, ${n} item${n > 1 ? 's' : ''}`) : t('ব্যাগ, খালি', 'Cart, empty')));
   };
   const fill = (d) => {
@@ -40,17 +42,18 @@
     counted(d.cart_hash);
   };
   const counted = (hash) => {
-    const n = Number($('.nr-count')?.dataset.n || 0);
-    paintCount(n);
-    try { sessionStorage.setItem(KEY, JSON.stringify([hash || cookie('woocommerce_cart_hash'), n])); } catch { /* জমা না থাকলে পরের পেজে আবার জিজ্ঞেস করে */ }
+    const { n: had, sum: worth } = $('.nr-count')?.dataset || {};
+    const n = Number(had || 0); const sum = Number(worth || 0);
+    paintCount(n, sum);
+    try { sessionStorage.setItem(KEY, JSON.stringify([hash || cookie('woocommerce_cart_hash'), n, sum])); } catch { /* জমা না থাকলে পরের পেজে আবার জিজ্ঞেস করে */ }
   };
   // পেজ cache থেকে এলেও গোনা ঠিক থাকে: ব্যাগে কিছু থাকলেই শুধু জিজ্ঞেস করে, আর একই ব্যাগ হলে আগের গোনাই চলে
   const count = async (fresh) => {
     const hash = cookie('woocommerce_cart_hash');
     if (!cookie('woocommerce_items_in_cart')) { paintCount(0); return; }
     try {
-      const [h, n] = JSON.parse(sessionStorage.getItem(KEY) || '[]');
-      if (!fresh && h && h === hash) { paintCount(n); return; }
+      const [h, n, sum] = JSON.parse(sessionStorage.getItem(KEY) || '[]');
+      if (!fresh && h && h === hash) { paintCount(n, sum); return; }
     } catch { /* নিচে নতুন করে আনে */ }
     try { fill(await (await fetch(url('get_refreshed_fragments'), { method: 'POST' })).json()); } catch { /* পরের পেজে আবার চেষ্টা */ }
   };
@@ -59,6 +62,7 @@
 
   const done = (b) => {
     if (!b?.classList.contains('add')) return;
+    dropIn(b);
     b.classList.add('done');
     clearTimeout(b.t);
     b.t = setTimeout(() => b.classList.remove('done'), 1800);
@@ -99,6 +103,7 @@
   });
 
   // @use slider
+  // @use rows
 
   // ── খোঁজা ──────────────────────────────────
   // @use find
@@ -219,6 +224,7 @@
     // নিচের বারের বোতাম আসল বোতামটাই চাপে, যাতে Pixel আর Modern Cart ওটাকে চেনে
     $('[data-buy-now]')?.addEventListener('click', (e) => { e.preventDefault(); $('.single_add_to_cart_button', buy).click(); });
     const added = () => {
+      dropIn($('.single_add_to_cart_button', buy));
       $('.said', buy).replaceChildren(t('ব্যাগে রাখা হয়েছে। ', 'Added to cart. '), el('a', { href: NR.cart, textContent: t('ব্যাগ দেখুন', 'View cart') }));
       $('[data-bb]')?.replaceChildren(el('a', { className: 'bb-link', href: NR.cart, textContent: t('রাখা হয়েছে, ব্যাগ দেখুন', 'Added, view cart') }));
     };

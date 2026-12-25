@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { site, categories, products, reviews, promise, normal } from '../src/data.mjs';
-import { ICONS, waIcon } from '../src/icons.mjs';
+import { ICONS, JAR, waIcon } from '../src/icons.mjs';
 import { SLIDES, CUTS, PROMOS } from '../src/home.mjs';
 import { cats, live } from './map.mjs';
 import { compile } from '../src/english.mjs';
@@ -82,7 +82,7 @@ const known = {
   }),
   promos: PROMOS.map((x) => ({ product: live.find((l) => l[3] === x.slug)[0], heading: x.h, text: x.p, pic: x.pic })),
   reviews, promise, normal,
-  cuts: CUTS, icons: ICONS, wa: waIcon,
+  cuts: CUTS, icons: ICONS, jar: JAR, wa: waIcon,
 };
 ['logo-white', 'shelves', 'hero-900', ...PROMOS.map((x) => x.pic)].forEach((n) => { pics[n] = size(n); });
 known.pics = pics;

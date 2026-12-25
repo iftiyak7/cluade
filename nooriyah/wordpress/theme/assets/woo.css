@@ -219,3 +219,5 @@ form.checkout { display: grid; gap: var(--space-lg); margin: 0; padding: 0; back
 @media (max-width: 47.99rem) {
   #moderncart-floating-cart, .moderncart-floating-cart, .chaty .chaty-widget { margin-block-end: calc(64px + env(safe-area-inset-bottom, 0px)) !important; }
 }
+/* পুরোনো সাইটের Code Snippet-এর ভাসমান কার্ট: এখন ওই জায়গায় বয়ামটা আছে, দুটো একসাথে দেখায় না */
+.nr-side-cart { display: none !important; }

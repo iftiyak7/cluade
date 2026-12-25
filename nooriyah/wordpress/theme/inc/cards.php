@@ -54,12 +54,20 @@ function nr_card( $item, $eager = false ) {
 		. nr_add_button( $item, $s )
 		. '</li>';
 }
-function nr_cards( $items, $class = 'cards', $eager = 0, $tail = '' ) {
+function nr_cards( $items, $class = 'cards', $eager = 0 ) {
 	$n = 0;
 	foreach ( $items as $item ) {
 		$li[] = nr_card( $item, $n++ < $eager );
 	}
-	return empty( $li ) ? '' : "<ul class=\"$class\">\n" . implode( "\n", $li ) . "$tail\n</ul>";
+	return empty( $li ) ? '' : "<ul class=\"$class\">\n" . implode( "\n", $li ) . "\n</ul>";
+}
+
+/** হোমের যে সারি নিজে সরে (assets/app.js-এর rows)। script না চললে আঙুলে সরানো যায়। */
+function nr_rail( $items ) {
+	return '<div class="row-box" data-row>' . nr_cards( $items, 'cards rail' )
+		. '<button class="arrow arrow-prev" type="button" data-turn="-1" aria-label="আগের পণ্য" hidden>' . nr_icon( 'left' ) . '</button>'
+		. '<button class="arrow arrow-next" type="button" data-turn="1" aria-label="পরের পণ্য" hidden>' . nr_icon( 'right' ) . '</button>'
+		. '<div class="row-bar" hidden><span class="row-track"><i></i></span><button class="hold" type="button" data-hold aria-label="পণ্য সরানো থামান"><span class="on-play">' . nr_icon( 'pause' ) . '</span><span class="on-hold">' . nr_icon( 'play' ) . '</span></button></div></div>';
 }
 
 /** হোমের একটা সারি। */
@@ -69,7 +77,7 @@ function nr_row( $id, $title, $url, $items ) {
 	}
 	echo '<section class="sec row" aria-labelledby="row-' . esc_attr( $id ) . '"><div class="container">'
 		. '<div class="sec-head"><h2 id="row-' . esc_attr( $id ) . '">' . esc_html( $title ) . '</h2><a class="more" href="' . esc_url( $url ) . '">সব দেখুন' . nr_icon( 'right' ) . '</a></div>'
-		. nr_cards( $items, 'cards rail' ) . '</div></section>'; // phpcs:ignore
+		. nr_rail( $items ) . '</div></section>'; // phpcs:ignore
 }
 
 /** হোমের স্লাইড: Customizer-এ যা আছে, না বদলালে ডিজাইনেরগুলো। */

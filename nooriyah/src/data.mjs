@@ -297,8 +297,8 @@ export const reviews = [
   { who: 'যাচাইকৃত ক্রেতা', what: 'সরিষার তেল, নাম প্রকাশ করা হয়নি', text: 'ভাই, মাশাল্লাহ। তেল যেরকম বলেছেন সেরকমই। আমি খুবই খুশি আপনাদের উপর।' },
 ];
 
-// হোমের "বেশি বিক্রি হচ্ছে": nooriyah.com.bd-এর Top Selling Products, একই সাইজে।
-export const best = [['ajwa', '৫০০ গ্রাম'], ['mustard-oil', '৫ লিটার'], ['chak-honey', '১ কেজি'], ['sundarban-honey', '৫০০ গ্রাম']];
+// হোমের "বেশি বিক্রি হচ্ছে": nooriyah.com.bd-এর Top Selling Products, একই সাইজে; পরের চারটা দোকানের বিক্রির ক্রম (popularity) থেকে।
+export const best = [['ajwa', '৫০০ গ্রাম'], ['mustard-oil', '৫ লিটার'], ['chak-honey', '১ কেজি'], ['sundarban-honey', '৫০০ গ্রাম'], ['litchi-honey', '৫০০ গ্রাম'], ['chickpea'], ['almond'], ['kalojira', '১০০ গ্রাম']];
 
 export const promise = [
   ['বোতল বা জার ভাঙা, লিক', 'ডেলিভারির সময়ই, সর্বোচ্চ ২৪ ঘণ্টা', 'নতুন পণ্য অথবা পুরো টাকা'],

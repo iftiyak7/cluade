@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { site, categories, products, reviews, best, promise, normal } from './src/data.mjs';
 import * as policy from './src/policies.mjs';
-import { ICONS, waIcon } from './src/icons.mjs';
+import { JAR, ICONS, waIcon } from './src/icons.mjs';
 import { SLIDES, CUTS, PROMOS } from './src/home.mjs';
 import { english, englishHtml } from './src/english.mjs';
 
@@ -75,6 +75,13 @@ const cards = (list, cls = 'cards') => `<ul class="${cls}">
       ${list.join('\n      ')}
     </ul>`;
 const onShelf = (id) => [...inCat(id)].sort((a, x) => gone(a) - gone(x));
+/** হোমের সারি, যেটা নিজে সরে (app.js-এর rows)। script না চললে আঙুলে সরানো যায়। */
+const rail = (list) => `<div class="row-box" data-row>
+    ${cards(list, 'cards rail')}
+    <button class="arrow arrow-prev" type="button" data-turn="-1" aria-label="আগের পণ্য" hidden>${icon('left')}</button>
+    <button class="arrow arrow-next" type="button" data-turn="1" aria-label="পরের পণ্য" hidden>${icon('right')}</button>
+    <div class="row-bar" hidden><span class="row-track"><i></i></span><button class="hold" type="button" data-hold aria-label="পণ্য সরানো থামান"><span class="on-play">${icon('pause')}</span><span class="on-hold">${icon('play')}</span></button></div>
+    </div>`;
 const fold = ([q, ...a], open) => `<details class="fold"${open ? ' open' : ''}><summary>${q}${icon('down')}</summary>${a.map((x) => `<p>${x}</p>`).join('')}</details>`;
 const promiseTable = `<table>
         <thead><tr><th scope="col">কী হয়েছে</th><th scope="col">কতক্ষণের মধ্যে জানাবেন</th><th scope="col">কী পাবেন</th></tr></thead>
@@ -174,7 +181,8 @@ ${bar || `<nav class="thumbbar" aria-label="দ্রুত মেনু">
   <a href="${esc(wa('আসসালামু আলাইকুম, একটা কথা জানতে চাই।'))}">${waIcon}WhatsApp</a>
   <button type="button" data-open="menu">${icon('menu')}মেনু</button>
 </nav>`}
-<dialog class="search" id="search" aria-label="পণ্য খুঁজুন">
+${file === 'bag.html' ? '' : `<a class="jar" href="bag.html" data-bag-link data-jar>${JAR}</a>
+`}<dialog class="search" id="search" aria-label="পণ্য খুঁজুন">
   <form class="search-top" id="search-form">
     <input id="q" type="search" autocomplete="off" enterkeyhint="search" aria-label="পণ্যের নাম" placeholder="মধু, tel, chia…">
     <button class="tool" type="button" data-close aria-label="বন্ধ করুন">${icon('x')}</button>
@@ -216,9 +224,9 @@ const orderBand = `<section class="order container" aria-labelledby="order-h">
 const CATPICS = [['honey', 'kalojira-honey-500'], ['oil', 'mustard-oil-5l'], ['gur', 'jhola-gur'], ['spice', 'chilli'], ['nuts', 'cashew'], ['dates', 'ajwa'], ['super', 'beetroot-powder']];
 // হোমের সারি: [শিরোনাম, লিংক, পণ্য]; পণ্যের পরে সাইজ দিলে সেই সাইজ দেখায়
 const ROWS = {
-  honey: ['মধু', 'honey', onShelf('honey').map((p) => [p.slug])],
-  kitchen: ['তেল ও মসলা', 'oil', [['mustard-oil', '১ লিটার'], ['kalojira-oil'], ['turmeric'], ['chilli'], ['masala-combo']]],
-  nuts: ['খেজুর, বাদাম ও বীজ', 'nuts', [['sukkari'], ['cashew'], ['almond'], ['pumpkin-seed'], ['golden-raisin']]],
+  honey: ['মধু ও গুড়', 'honey', [...onShelf('honey').filter((p) => !gone(p)), ...onShelf('gur')].map((p) => [p.slug])],
+  kitchen: ['তেল ও মসলা', 'oil', [['mustard-oil', '১ লিটার'], ['kalojira-oil'], ['turmeric'], ['chilli'], ['masala-combo'], ['olive-oil'], ['cumin'], ['coriander']]],
+  nuts: ['খেজুর, বাদাম ও বীজ', 'nuts', [['sukkari'], ['cashew'], ['almond'], ['pumpkin-seed'], ['golden-raisin'], ['ajwa'], ['walnut'], ['sesame']]],
 };
 const bySlug = (s) => products.find((p) => p.slug === s);
 const row = (key) => {
@@ -226,7 +234,7 @@ const row = (key) => {
   return `<section class="sec row" aria-labelledby="row-${key}">
   <div class="container">
     <div class="sec-head"><h2 id="row-${key}">${title}</h2><a class="more" href="shop.html#${id}">সব দেখুন${icon('right')}</a></div>
-    ${cards(list.map(([s, size]) => item(bySlug(s), { size })), 'cards rail')}
+    ${rail(list.map(([s, size]) => item(bySlug(s), { size })))}
   </div>
 </section>`;
 };
@@ -286,7 +294,7 @@ const home = page({
 <section class="sec best" aria-labelledby="best-h">
   <div class="container">
     <div class="sec-head"><h2 id="best-h">বেশি বিক্রি হচ্ছে</h2><a class="more" href="shop.html">সব দেখুন${icon('right')}</a></div>
-    ${cards([...best.map(([slug, size]) => item(bySlug(slug), { size })), `<li class="all-tile"><a href="shop.html"><b>সব ${bn(products.length)}টা পণ্য দেখুন</b>${icon('right')}</a></li>`])}
+    ${rail(best.map(([slug, size]) => item(bySlug(slug), { size })))}
   </div>
 </section>
 

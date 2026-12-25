@@ -74,11 +74,11 @@ $waves  = [ 'M0 18C60 2 130 40 220 34S330 6 400 24', 'M0 34C70 48 130 8 220 14S3
 	</div>
 </section>
 
-<?php $best = nr_items( [], 4, [], true, false ); ?>
+<?php $best = nr_items( [], 8, [], true, false ); ?>
 <section class="sec best" aria-labelledby="best-h">
 	<div class="container">
 		<div class="sec-head"><h2 id="best-h">বেশি বিক্রি হচ্ছে</h2><a class="more" href="<?php echo esc_url( $shop ); ?>">সব দেখুন<?php echo nr_icon( 'right' ); ?></a></div>
-		<?php echo nr_cards( $best, 'cards', 0, '<li class="all-tile"><a href="' . esc_url( $shop ) . '"><b>সব ' . nr_bn( $total ) . 'টা পণ্য দেখুন</b>' . nr_icon( 'right' ) . '</a></li>' ); ?>
+		<?php echo nr_rail( $best ); ?>
 	</div>
 </section>
 
@@ -101,15 +101,16 @@ if ( $promos ) {
 	echo '<section class="promos container" aria-label="আরও দেখুন">' . implode( "\n", $promos ) . '</section>';
 }
 
-/** দুই তাক মিলিয়ে পাঁচটা: উপরে যেগুলো দেখানো হয়েছে সেগুলো শেষে। */
+/** দুই তাক মিলিয়ে আটটা: উপরে যেগুলো দেখানো হয়েছে সেগুলো শেষে। */
 $mix = function ( $first, $second ) use ( $best ) {
 	$a = nr_items( $first, 0, $best, false, false );
 	$b = nr_items( $second, 0, $best, false, false );
-	$a = array_slice( $a, 0, max( 2, 5 - count( $b ) ), true );
-	return array_slice( $a + $b + nr_items( array_merge( $first, $second ), 0, [], false, false ), 0, 5, true );
+	$a = array_slice( $a, 0, max( 4, 8 - count( $b ) ), true );
+	return array_slice( $a + $b + nr_items( array_merge( $first, $second ), 0, [], false, false ), 0, 8, true );
 };
 if ( isset( $cats['honey'] ) ) {
-	nr_row( 'honey', $cats['honey']['name'], $cats['honey']['url'], nr_items( [ 'honey' ], 5 ) );
+	$gur = isset( $cats['gur'] );
+	nr_row( 'honey', $cats['honey']['name'] . ( $gur ? " ও {$cats['gur']['name']}" : '' ), $cats['honey']['url'], $gur ? $mix( [ 'honey' ], [ 'gur' ] ) : nr_items( [ 'honey' ], 8 ) );
 }
 if ( isset( $cats['oil'], $cats['spices'] ) ) {
 	nr_row( 'kitchen', "{$cats['oil']['name']} ও {$cats['spices']['name']}", $cats['spices']['url'], $mix( [ 'oil' ], [ 'spices' ] ) );

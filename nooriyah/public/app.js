@@ -48,16 +48,77 @@
     write(lines);
   };
   const paintCount = () => {
-    const n = read().reduce((a, l) => a + l.q, 0);
+    const lines = read();
+    const n = lines.reduce((a, l) => a + l.q, 0);
+    paintJar(n, lines.reduce((a, l) => a + (priceOf(l) || 0) * l.q, 0));
     $$('[data-count]').forEach((c) => { c.textContent = bn(n); c.dataset.n = n; });
     $$('[data-bag-link]').forEach((a) => a.setAttribute('aria-label', n ? t(`ব্যাগ, ${bn(n)}টি পণ্য`, `Cart, ${n} item${n > 1 ? 's' : ''}`) : t('ব্যাগ, খালি', 'Cart, empty')));
   };
   const say = (text) => { const s = $('#say'); if (s) { s.textContent = ''; requestAnimationFrame(() => { s.textContent = text; }); } };
 
+  // @shared jar: WordPress থিমও এই অংশটা নেয়
+  // ── পাশের বয়াম: ব্যাগে যত পণ্য তত মধু, আর পেজের কোনো বোতাম বা দাম ঢেকে রাখে না ──
+  const jar = $('[data-jar]');
+  const paintJar = (n, sum) => {
+    if (!jar) return;
+    $('[data-jar-n]', jar).textContent = n ? t(`${bn(n)}টি`, `${n} item${n > 1 ? 's' : ''}`) : t('ব্যাগ', 'Cart');
+    $('[data-jar-sum]', jar).textContent = n ? (sum ? taka(sum) : t('দেখুন', 'View')) : t('খালি', 'Empty');
+    jar.style.setProperty('--full', n ? Math.min(94, 26 + n * 12) : 0);
+  };
+  /** পণ্যের ছবি উড়ে বয়ামে পড়ে, ঢাকনা খোলে আর বন্ধ হয়। */
+  const dropIn = (from) => {
+    if (!jar?.getClientRects().length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    jar.classList.remove('catch');
+    void jar.offsetWidth;
+    jar.classList.add('catch');
+    const img = $('.cpic img', from.closest('.card') || document.createElement('i')) || $('#shot');
+    if (!img?.complete) return;
+    let a = img.getBoundingClientRect();
+    if (a.bottom < 0 || a.top > innerHeight) a = from.getBoundingClientRect();
+    const z = $('.jar-lid', jar).getBoundingClientRect();
+    const size = Math.min(a.width, a.height, 200);
+    const fly = el('img', { src: img.currentSrc || img.src, alt: '', className: 'fly' });
+    const x = a.left + (a.width - size) / 2; const y = a.top + (a.height - size) / 2;
+    Object.assign(fly.style, { left: `${x}px`, top: `${y}px`, width: `${size}px`, height: `${size}px` });
+    document.body.append(fly);
+    const dx = z.left + z.width / 2 - x - size / 2; const dy = z.top - y - size / 2;
+    fly.animate([
+      { transform: 'none', opacity: 1 },
+      { transform: `translate(${dx * 0.6}px, ${Math.min(dy, 0) - 40}px) scale(0.5)`, opacity: 1, offset: 0.6, easing: 'ease-in' },
+      { transform: `translate(${dx}px, ${dy + 24}px) scale(0.14)`, opacity: 0.6 },
+    ], { duration: 640, easing: 'ease-out' }).onfinish = () => fly.remove();
+  };
+  if (jar) {
+    // যেখানে থামলেন সেখানে বয়ামের নিচে বোতাম বা দাম পড়লে কাছের ফাঁকা জায়গায় সরে যায়
+    const solid = '.btn, .price, .pname, .more, .arrow, .dots, .row-bar, .step, .qty, .sizes, .slide h2, .slide p, summary, input, select, textarea, .chaty-widget, #moderncart-floating-cart';
+    const dodge = () => {
+      const { left, height } = jar.getBoundingClientRect();
+      const bar = $$('.thumbbar, .buybar').find((x) => x.getClientRects().length);
+      const top = ($('.top')?.getBoundingClientRect().bottom || 0) + 8;
+      const end = (bar ? bar.getBoundingClientRect().top : innerHeight) - 14 - height;
+      const home = jar.offsetTop;
+      const inWay = $$(solid).filter((x) => !jar.contains(x) && !x.closest('.thumbbar, .buybar, .top, dialog')).map((x) => [x.getBoundingClientRect(), x.matches('.btn, .arrow, input') ? 4 : 1])
+        .filter(([r]) => r.width && r.right > left - 4 && r.left < innerWidth && r.bottom > top && r.top < innerHeight);
+      const cost = (y) => inWay.reduce((sum, [r, w]) => sum + w * Math.max(0, Math.min(r.bottom, y + height) - Math.max(r.top, y)), Math.abs(y - home) * 0.12);
+      let best = Math.max(top, Math.min(home, end));
+      let least = cost(best);
+      for (let y = top; y <= end; y += 8) { const c = cost(y); if (c < least) { least = c; best = y; } }
+      jar.style.setProperty('--dy', `${Math.round(best - home)}px`);
+    };
+    let rest;
+    const settle = () => { clearTimeout(rest); rest = setTimeout(dodge, 160); };
+    addEventListener('scroll', settle, { passive: true });
+    addEventListener('resize', settle);
+    addEventListener('load', settle);
+    settle();
+  }
+  // @end
+
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-add]');
     if (!b) return;
     addLine(b.dataset.add, b.dataset.size);
+    dropIn(b);
     b.classList.add('done');
     const p = P[b.dataset.add];
     const what = `${nameOf(p)}, ${sizeName(p, b.dataset.size)}`;
@@ -122,6 +183,65 @@
   }
 
   // @end
+  // @shared rows: WordPress থিমও এই অংশটা নেয়
+  // ── হোমের পণ্যের সারি: একটা করে নিজে সরে আর ঘুরতেই থাকে; ছুঁলে, মাউস রাখলে বা থামালে থামে ──
+  $$('[data-row]').forEach((row, k) => {
+    const rail = $('.rail', row);
+    const hold = $('[data-hold]', row);
+    const thumb = $('.row-track i', row);
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const order = [...rail.children];
+    let busy = false; let seen = false; let rest;
+    const pos = (c) => c.offsetLeft - rail.firstElementChild.offsetLeft;
+    const room = () => rail.scrollWidth - rail.clientWidth;
+    const now = () => [...rail.children].reduce((a, c) => (Math.abs(pos(c) - rail.scrollLeft) < Math.abs(pos(a) - rail.scrollLeft) ? c : a));
+    const go = (left) => rail.scrollTo({ left, behavior: calm.matches ? 'instant' : 'smooth' });
+    const turn = (d) => {
+      const at = now();
+      // এক মাথার কার্ড অন্য মাথায় যায়, চোখের সামনেরটা একই জায়গায় থাকে। তাই শেষে গিয়ে পেছনে দৌড়াতে হয় না।
+      const swap = (move) => { move(); rail.scrollTo({ left: pos(at), behavior: 'instant' }); };
+      if (d > 0) {
+        while (at !== rail.firstElementChild && !(at.nextElementSibling && pos(at.nextElementSibling) <= room() + 1)) swap(() => rail.append(rail.firstElementChild));
+        const next = at.nextElementSibling;
+        if (next && pos(next) <= room() + 1) go(pos(next));
+        else go(rail.scrollLeft < room() - 1 ? room() : 0);
+        return;
+      }
+      if (at === rail.firstElementChild && order.length > 1 && pos(rail.children[1]) <= room() + 1) swap(() => rail.prepend(rail.lastElementChild));
+      go(pos(at.previousElementSibling || at));
+    };
+    const paint = () => { if (thumb) thumb.style.transform = `translateX(${order.indexOf(now()) * 100}%)`; };
+    const fit = () => { row.toggleAttribute('data-still', room() < 8); paint(); };
+    const held = (on) => {
+      row.toggleAttribute('data-held', on);
+      hold.setAttribute('aria-label', on ? t('পণ্য সরানো চালু করুন', 'Play products') : t('পণ্য সরানো থামান', 'Pause products'));
+    };
+    const wake = (ms) => { clearTimeout(rest); rest = setTimeout(() => { busy = false; }, ms); };
+    const stop = () => { clearTimeout(rest); busy = true; };
+    if (thumb) thumb.style.width = `${100 / order.length}%`;
+    $$('.arrow, .row-bar', row).forEach((x) => { x.hidden = false; });
+    rail.addEventListener('scroll', () => { clearTimeout(rail.t); rail.t = setTimeout(paint, 80); }, { passive: true });
+    row.addEventListener('pointerenter', stop);
+    row.addEventListener('pointerdown', stop);
+    row.addEventListener('pointerleave', (e) => wake(e.pointerType === 'mouse' ? 800 : 5000));
+    row.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) stop(); });
+    row.addEventListener('focusout', () => wake(800));
+    $$('[data-turn]', row).forEach((b) => b.addEventListener('click', () => turn(Number(b.dataset.turn))));
+    hold.addEventListener('click', () => held(!row.hasAttribute('data-held')));
+    addEventListener('resize', fit);
+    held(calm.matches);
+    fit();
+    if (!('IntersectionObserver' in window)) return;
+    new IntersectionObserver(([x]) => {
+      seen = x.isIntersecting;
+      // পাশের ছবি আগেভাগে আনা, যাতে সরার সময় ফাঁকা না দেখায়
+      if (seen) $$('img[loading="lazy"]', rail).forEach((i) => { i.loading = 'eager'; });
+    }, { threshold: 0.5 }).observe(rail);
+    // সব সারি একসাথে না নড়ে একটু আগে-পরে নড়ে
+    setTimeout(() => setInterval(() => { if (seen && !busy && !document.hidden && !row.hasAttribute('data-held') && !$('dialog[open]')) turn(1); }, 3200), k * 700);
+  });
+  // @end
+
   // ── খোঁজা: বাংলা, English বা Banglish ─────────
   const search = $('#search');
   // @shared find: WordPress থিমও এই অংশটা নেয়
@@ -225,6 +345,7 @@
     $$('input[name="size"]', buy).forEach((i) => i.addEventListener('change', paint));
     $$('[data-put]').forEach((b) => b.addEventListener('click', () => {
       addLine(slug, size(), q);
+      dropIn(b);
       $('[data-bb]')?.replaceChildren(el('a', { className: 'bb-link', href: 'bag.html', textContent: t('রাখা হয়েছে, ব্যাগ দেখুন', 'Added, view cart') }));
       $('.said', buy).replaceChildren(t('ব্যাগে রাখা হয়েছে। ', 'Added to cart. '), el('a', { href: 'bag.html', textContent: t('ব্যাগ দেখুন', 'View cart') }));
     }));

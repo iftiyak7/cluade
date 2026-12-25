@@ -53,6 +53,9 @@ $nr_bar = nr_buybar_item();
 	<button type="button" data-open="menu"><?php echo nr_icon( 'menu' ); // phpcs:ignore ?>মেনু</button>
 </nav>
 <?php endif; ?>
+<?php if ( function_exists( 'is_cart' ) && ! is_cart() && ! is_checkout() ) : ?>
+<a class="jar" href="<?php echo esc_url( nr_cart_url() ); ?>" data-bag-link data-jar><?php echo nr_known( 'jar' ); // phpcs:ignore ?></a>
+<?php endif; ?>
 <dialog class="search" id="search" aria-label="পণ্য খুঁজুন">
 	<form class="search-top" id="search-form" action="<?php echo esc_url( home_url( '/' ) ); ?>">
 		<input id="q" type="search" name="s" autocomplete="off" enterkeyhint="search" aria-label="পণ্যের নাম" placeholder="মধু, tel, chia…">
