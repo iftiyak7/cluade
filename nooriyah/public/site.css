@@ -353,6 +353,8 @@ h3 { font-size: var(--text-title); line-height: 1.35; font-weight: 600; }
 .has-bar .buy-row [data-put] { display: none; }
 .qty { flex: none; display: inline-grid; grid-template-columns: 46px 36px 46px; align-items: center; height: 48px; border: 2px solid var(--color-field-edge); border-radius: var(--radius-card); }
 .qty button { display: grid; place-items: center; height: 100%; padding: 0; border: 0; background: transparent; color: var(--color-ink); cursor: pointer; touch-action: manipulation; }
+.qty button:first-child { border-radius: 9px 0 0 9px; }
+.qty button:last-child { border-radius: 0 9px 9px 0; }
 .qty button:hover { background: var(--color-paper-2); }
 .qty button:active { background: var(--color-paper-3); }
 .qty output { text-align: center; font-weight: 600; font-size: 1.125rem; font-variant-numeric: tabular-nums; }

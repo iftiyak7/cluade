@@ -92,6 +92,15 @@ $nr_help[] = [ nr_wa( 'আসসালামু আলাইকুম, একট
 <?php if ( function_exists( 'is_cart' ) && ! is_cart() && ! is_checkout() ) : ?>
 <a class="jar" href="<?php echo esc_url( nr_cart_url() ); ?>" data-bag-link data-jar><?php echo nr_known( 'jar' ); // phpcs:ignore ?></a>
 <?php endif; ?>
+<?php if ( function_exists( 'nr_side_here' ) && nr_side_here() ) : ?>
+<dialog class="sidebag" id="sidebag" aria-labelledby="bag-h"<?php echo nr_opt( 'side_open' ) ? ' data-auto' : ''; ?>>
+	<div class="bag-head"><h2 id="bag-h">আপনার ব্যাগ</h2><span class="bag-n" data-bag-n hidden></span><button class="tool" type="button" data-close aria-label="বন্ধ করুন"><?php echo nr_icon( 'x' ); // phpcs:ignore ?></button></div>
+	<p class="bag-said" role="alert" hidden></p>
+	<?php echo nr_bag_html( '', false, true ); // phpcs:ignore ?>
+	<p class="bag-wait">ব্যাগ খুলছি…</p>
+	<p class="visually-hidden" role="status" data-say></p>
+</dialog>
+<?php endif; ?>
 <dialog class="search" id="search" aria-label="পণ্য খুঁজুন">
 	<form class="search-top" id="search-form" action="<?php echo esc_url( home_url( '/' ) ); ?>">
 		<input id="q" type="search" name="s" autocomplete="off" enterkeyhint="search" aria-label="পণ্যের নাম" placeholder="মধু, tel, chia…">

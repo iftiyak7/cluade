@@ -213,6 +213,7 @@ function nr_setup_page() {
 		}
 	}
 	$row( nr_one_page() ? 'yes' : 'info', 'ব্যাগ থেকেই অর্ডার', nr_one_page() ? 'চালু। ব্যাগের পেজেই নাম, মোবাইল আর ঠিকানা লিখে অর্ডার হয়, আলাদা চেকআউট পেজ লাগে না।' : 'বন্ধ, অর্ডারের জন্য আলাদা চেকআউট পেজ খোলে। চালু করতে Customize > NOORIYAH > দোকানের তথ্য।' );
+	$row( nr_side_bag() ? 'yes' : 'info', 'পাশের ব্যাগ', nr_side_bag() ? 'চালু। ব্যাগে চাপলে' . ( nr_opt( 'side_open' ) ? ' বা কিছু রাখলে' : '' ) . ' পেজ না বদলে পাশ থেকে খোলে। "এগুলোও নিতে পারেন"-এ নিজের পছন্দের জিনিস দিতে পণ্যের Linked Products > Cross-sells ঘরে লিখুন।' : 'বন্ধ, ব্যাগে চাপলে ব্যাগের পেজে যায়। চালু করতে Customize > NOORIYAH > দোকান।' );
 	$rates = 0;
 	foreach ( array_merge( [ [ 'zone_id' => 0 ] ], WC_Shipping_Zones::get_zones() ) as $z ) {
 		$rates += count( ( new WC_Shipping_Zone( $z['zone_id'] ) )->get_shipping_methods( true ) );
@@ -261,6 +262,9 @@ function nr_setup_page() {
 	}
 
 	$old = [];
+	if ( nr_side_bag() && is_plugin_active( 'modern-cart/modern-cart.php' ) ) {
+		$old[] = 'Modern Cart: পাশ থেকে খোলা ব্যাগ থিমেই আছে, তাই এখন ওটা দেখায় না';
+	}
 	foreach ( [ 'woodmart-core/woodmart-core.php' => 'WoodMart Core: WoodMart থিম ছাড়া কাজে লাগে না', 'woo-variation-swatches/woo-variation-swatches.php' => 'Variation Swatches: সাইজের বোতাম থিমেই আছে', 'elementor-pro/elementor-pro.php' => 'Elementor Pro: Elementor-এ বানানো কোনো পেজ না থাকলে', 'elementor/elementor.php' => 'Elementor: Elementor-এ বানানো কোনো পেজ না থাকলে' ] as $file => $why ) {
 		if ( is_plugin_active( $file ) ) {
 			$old[] = esc_html( $why );

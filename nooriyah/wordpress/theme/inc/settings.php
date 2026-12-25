@@ -13,7 +13,7 @@ function nr_defaults() {
 	$d = [
 		'phone' => $s['phone'], 'whatsapp' => $s['whatsapp'], 'email' => $s['email'], 'address' => $s['address'], 'hours' => $s['callHours'],
 		'facebook' => $s['facebook'], 'instagram' => $s['instagram'], 'map' => $s['map'],
-		'charge_in' => 'ফ্রি', 'charge_out' => '৳১১০', 'refund_days' => '10', 'page_home' => false, 'page_cache' => true, 'late_js' => true, 'one_page' => true, 'simple_checkout' => true, 'english' => true,
+		'charge_in' => 'ফ্রি', 'charge_out' => '৳১১০', 'refund_days' => '10', 'page_home' => false, 'page_cache' => true, 'late_js' => true, 'one_page' => true, 'side_bag' => true, 'side_open' => true, 'simple_checkout' => true, 'english' => true,
 	];
 	$slides = nr_known( 'slides' );
 	for ( $i = 1; $i <= 6; $i++ ) {
@@ -60,6 +60,8 @@ add_action( 'customize_register', function ( $c ) {
 		$add( 'nr_shop', $k, "$l লিংক", 'url' );
 	}
 	$add( 'nr_shop', 'one_page', 'ব্যাগের পেজ থেকেই অর্ডার', 'checkbox', 'ব্যাগের পেজেই নাম, মোবাইল আর ঠিকানার ঘর থাকে। বন্ধ করলে অর্ডারের জন্য আগের মতো আলাদা পেজ খোলে।' );
+	$add( 'nr_shop', 'side_bag', 'ব্যাগ পাশ থেকে খুলবে', 'checkbox', 'ব্যাগে চাপলে পেজ না বদলে ডান পাশে ব্যাগটা খোলে। বন্ধ করলে সোজা ব্যাগের পেজে যায়।' );
+	$add( 'nr_shop', 'side_open', 'কিছু রাখলে ব্যাগ নিজেই খুলবে', 'checkbox', 'টিক তুলে দিলে শুধু ব্যাগে চাপলে খোলে, আর পণ্যের ছবি উড়ে বয়ামে পড়ে।' );
 	$add( 'nr_shop', 'simple_checkout', 'চেকআউটে শুধু নাম, মোবাইল আর ঠিকানা', 'checkbox', 'Checkout Field Editor প্লাগইনে নিজের বানানো ঘরগুলো দেখাতে চাইলে এই টিক তুলে দিন।' );
 	$add( 'nr_shop', 'page_home', 'হোমে নিজের বানানো পেজ দেখান', 'checkbox', 'টিক না থাকলে থিমের নতুন হোম দেখায়। টিক দিলে Settings > Reading-এ বাছা পেজটা দেখায়, যেটা Elementor দিয়ে বদলানো যায়।' );
 	$add( 'nr_shop', 'page_cache', 'তৈরি পেজ জমা রেখে তাড়াতাড়ি দেখানো', 'checkbox', 'ব্যাগ খালি থাকলে ক্রেতা জমানো পেজ পান। দাম, স্টক বা লেখা বদলালে নিজে থেকেই নতুন হয়। আলাদা cache প্লাগইন চালু থাকলে এটা এমনিই বন্ধ থাকে।' );

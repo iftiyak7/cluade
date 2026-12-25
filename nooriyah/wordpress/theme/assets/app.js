@@ -19,7 +19,8 @@
     box.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
     return box.content.firstChild;
   };
-  const say = (text) => { const s = $('#say'); s.textContent = ''; requestAnimationFrame(() => { s.textContent = text; }); };
+  const side = $('#sidebag');
+  const say = (text) => { const s = side?.open ? $('[data-say]', side) : $('#say'); s.textContent = ''; requestAnimationFrame(() => { s.textContent = text; }); };
   const jq = () => window.jQuery;
 
   // ── ব্যাগ: গোনা আর রাখা ─────────────────────
@@ -30,6 +31,8 @@
   const paintCount = (n, sum = 0) => {
     $$('.nr-count').forEach((c) => { c.textContent = bn(n); c.dataset.n = n; c.dataset.sum = sum; });
     paintJar(n, sum);
+    const many = side && $('[data-bag-n]', side);
+    if (many) { many.textContent = t(`${bn(n)}টি`, bn(n)); many.hidden = !n; }
     // ব্যাগে কিছু থাকলে সোজা অর্ডারের পেজে, মাঝের redirect-টুকুও লাগে না
     if (NR.order) $$('[data-bag-link]').forEach((a) => { a.href = n ? NR.order : NR.cart; });
     $$('[data-bag-link]').forEach((a) => a.setAttribute('aria-label', n ? t(`ব্যাগ, ${bn(n)}টি পণ্য`, `Cart, ${n} item${n > 1 ? 's' : ''}`) : t('ব্যাগ, খালি', 'Cart, empty')));
@@ -47,6 +50,7 @@
     const { n: had, sum: worth } = $('.nr-count')?.dataset || {};
     const n = Number(had || 0); const sum = Number(worth || 0);
     paintCount(n, sum);
+    bag?.dress();
     try { sessionStorage.setItem(KEY, JSON.stringify([hash || cookie('woocommerce_cart_hash'), n, sum])); } catch { /* জমা না থাকলে পরের পেজে আবার জিজ্ঞেস করে */ }
   };
   // পেজ cache থেকে এলেও গোনা ঠিক থাকে: ব্যাগে কিছু থাকলেই শুধু জিজ্ঞেস করে, আর একই ব্যাগ হলে আগের গোনাই চলে
@@ -59,12 +63,152 @@
     } catch { /* নিচে নতুন করে আনে */ }
     try { fill(await (await fetch(url('get_refreshed_fragments'), { method: 'POST' })).json()); } catch { /* পরের পেজে আবার চেষ্টা */ }
   };
+
+  // ── পাশের ব্যাগ (inc/sidebag.php) ──
+  // পেজে সবসময় খালি ব্যাগ থাকে। ক্রেতার নিজেরটা খোলার সময় আসে, আর একই ব্যাগ হলে আগেরটাই চলে।
+  const bag = side && (() => {
+    const HOLD = 'nooriyah-side';
+    const lang = EN ? 'en' : 'bn';
+    const changes = new Map(); // যে বদল এখনো পাঠানো হয়নি: লাইন থেকে পরিমাণ
+    let back = ''; let later = 0; let going = null; let loading = false; let good = '';
+    let aim = null; let y = 0; let x = 0;
+    const box = () => $('.nr-bag', side);
+    const lines = () => $$('.nr-line', side);
+    const line = (key) => lines().find((l) => l.dataset.key === key);
+    const said = (text) => { const s = $('.bag-said', side); s.textContent = text; s.hidden = !text; };
+
+    /** নতুন টুকরো বসার পরে: + − বোতাম, আগের জায়গায় scroll আর focus, আর পাঠানো বাকি থাকা বদলগুলো আবার দেখানো। */
+    const dress = () => {
+      const b = box();
+      if (!b || b.dressed) return;
+      b.dressed = true;
+      good = b.outerHTML;
+      if (b.dataset.hash) try { sessionStorage.setItem(HOLD, JSON.stringify([b.dataset.hash, lang, good])); } catch { /* জমা না থাকলে আবার আনে */ }
+      changes.forEach((n, key) => {
+        const l = line(key);
+        if (l && n) $('.quantity input', l).value = n;
+        else if (l) l.hidden = true;
+      });
+      steppers();
+      $('.bag-scroll', b).scrollTop = y;
+      const more = $('.bag-more ul', b);
+      if (more) more.scrollLeft = x;
+      if (side.open && !side.contains(document.activeElement.closest('#sidebag *'))) (aim?.() || $('[data-close]', side)).focus({ preventScroll: true });
+      if (!changes.size && !back) aim = null;
+    };
+    const load = async () => {
+      const b = box(); const hash = cookie('woocommerce_items_in_cart') ? cookie('woocommerce_cart_hash') : '';
+      if (loading || going || later) return;
+      if (b.dataset.lang === lang && b.dataset.hash === hash) { dress(); return; }
+      try {
+        const [h, l, html] = JSON.parse(sessionStorage.getItem(HOLD) || '[]');
+        if (hash && h === hash && l === lang) { b.outerHTML = html; $('.nr-undo', side)?.remove(); dress(); return; }
+      } catch { /* নিচে নতুন করে আনে */ }
+      loading = true;
+      side.dataset.wait = '';
+      try { fill(await (await fetch(url('get_refreshed_fragments'), { method: 'POST' })).json()); } catch { if (side.open) location.href = NR.order || NR.cart; }
+      loading = false;
+      delete side.dataset.wait;
+    };
+    const send = async () => {
+      clearTimeout(later); later = 0;
+      while (going) await going;
+      if (!changes.size && !back) return;
+      const batch = new Map(changes);
+      const data = new URLSearchParams([...batch].map(([key, n]) => [`nr_qty[${key}]`, n]));
+      if (back) data.set('nr_back', back);
+      back = '';
+      box().dataset.busy = '';
+      going = (async () => {
+        try {
+          const r = await fetch(url('nr_bag'), { method: 'POST', body: data, headers: { 'X-Requested-With': 'XMLHttpRequest' }, keepalive: true });
+          const d = r.ok && await r.json();
+          if (!d?.fragments) throw new Error();
+          batch.forEach((n, key) => { if (changes.get(key) === n) changes.delete(key); });
+          said('');
+          fill(d);
+        } catch {
+          changes.clear();
+          box().outerHTML = good;
+          dress();
+          said(t('বদলটা রাখা গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।', 'That change was not saved. Check your connection and try again.'));
+        }
+        going = null;
+      })();
+      await going;
+    };
+    const queue = (key, n, ms) => { changes.set(key, n); clearTimeout(later); later = setTimeout(send, ms); };
+
+    side.addEventListener('scroll', (e) => { if (e.target.matches('.bag-scroll')) y = e.target.scrollTop; else if (e.target.matches('.bag-more ul')) x = e.target.scrollLeft; }, true);
+    side.addEventListener('change', (e) => {
+      const l = e.target.closest('.nr-line');
+      if (l && e.target.matches('.quantity input')) queue(l.dataset.key, Number(e.target.value), 400);
+    });
+    side.addEventListener('click', async (e) => {
+      const l = e.target.closest('.nr-line');
+      const step = e.target.closest('.step button');
+      if (step) { const k = l.dataset.key; const i = step === step.parentElement.lastElementChild ? 1 : 0; aim = () => $$('.step button', line(k) || side)[i]; }
+      if (l && e.target.closest('.remove')) {
+        e.preventDefault();
+        l.hidden = true;
+        aim = () => $('[data-back]', side);
+        say(t('বাদ দেওয়া হয়েছে', 'Removed'));
+        queue(l.dataset.key, 0, 0);
+      }
+      const undo = e.target.closest('[data-back]');
+      if (undo) {
+        const k = undo.dataset.back;
+        changes.delete(k);
+        back = k; undo.disabled = true;
+        aim = () => line(k) && $('.step button', line(k));
+        send();
+      }
+      const go = e.target.closest('[data-bag-go]');
+      if (go && (changes.size || going) && !e.ctrlKey && !e.metaKey) {
+        // এইমাত্র বদলানো পরিমাণটা আগে জমা হয়, তারপর অর্ডারের পেজ
+        e.preventDefault();
+        const { href } = go;
+        go.classList.add('loading');
+        await send();
+        if (!$('.bag-said', side).textContent) location.href = href;
+      }
+    });
+    // আঙুল দিয়ে ডানে টানলেও বন্ধ হয়
+    let from = null;
+    side.addEventListener('touchstart', (e) => { from = e.touches.length === 1 && !e.target.closest('.bag-more ul') ? e.touches[0] : null; }, { passive: true });
+    side.addEventListener('touchend', (e) => {
+      const p = e.changedTouches[0];
+      if (from && p.clientX - from.clientX > 70 && Math.abs(p.clientY - from.clientY) < 50) side.close();
+      from = null;
+    }, { passive: true });
+    addEventListener('pagehide', () => { if (later) send(); });
+    addEventListener('pageshow', (e) => { if (e.persisted) { $('[data-bag-go]', side)?.classList.remove('loading'); if (side.open) load(); } });
+
+    const open = (id) => {
+      said('');
+      if (id) y = 0;
+      load();
+      // কম্পিউটারে scrollbar সরে গেলে পেজ যেন পাশে না লাফায়
+      if (!side.open) { document.documentElement.style.setProperty('--bar', `${innerWidth - document.documentElement.clientWidth}px`); side.showModal(); }
+      const l = id && lines().find((o) => o.dataset.id === String(id));
+      if (l) { l.classList.add('just'); l.scrollIntoView({ block: 'nearest' }); }
+    };
+    document.addEventListener('pointerover', (e) => { if (e.target.closest?.('[data-bag-link]')) load(); });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-bag-link]') || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      open();
+    });
+    return { open, dress, auto: 'auto' in side.dataset };
+  })();
+  /** রাখা হলে: পাশের ব্যাগ খোলে, আর সেটা বন্ধ থাকলে ছবিটা উড়ে বয়ামে পড়ে। */
+  const show = (b, id) => { if (bag?.auto) setTimeout(() => bag.open(id)); else dropIn(b); };
   count();
   addEventListener('pageshow', (e) => { if (e.persisted) count(); });
 
   const done = (b) => {
     if (!b?.classList.contains('add')) return;
-    dropIn(b);
+    show(b, b.dataset.product_id);
     b.classList.add('done');
     clearTimeout(b.t);
     b.t = setTimeout(() => b.classList.remove('done'), 1800);
@@ -136,7 +280,7 @@
     if (d === search) { load(); paintHits(); $('#q').select(); }
   }));
   $('[data-open="search"]')?.addEventListener('pointerdown', load);
-  $$('dialog.search, dialog.menu').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); }));
+  $$('dialog.search, dialog.menu, dialog.sidebag').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); }));
   $('#q')?.addEventListener('input', paintHits);
   $('#search-form')?.addEventListener('submit', (e) => {
     const q = $('#q').value.trim();
@@ -225,8 +369,8 @@
     paint();
     // নিচের বারের বোতাম আসল বোতামটাই চাপে, যাতে Pixel আর Modern Cart ওটাকে চেনে
     $('[data-buy-now]')?.addEventListener('click', (e) => { e.preventDefault(); $('.single_add_to_cart_button', buy).click(); });
-    const added = () => {
-      dropIn($('.single_add_to_cart_button', buy));
+    const added = (id) => {
+      show($('.single_add_to_cart_button', buy), id);
       const href = NR.order || NR.cart;
       $('.said', buy).replaceChildren(t('ব্যাগে রাখা হয়েছে। ', 'Added to cart. '), el('a', { href, textContent: t('ব্যাগ দেখুন', 'View cart') }));
       $('[data-bb]')?.replaceChildren(el('a', { className: 'bb-link', href, textContent: t('রাখা হয়েছে, ব্যাগ দেখুন', 'Added, view cart') }));
@@ -243,7 +387,7 @@
       data.set('product_id', id);
       const ok = await put(data, b);
       if (ok === null) { buy.classList.add('nr-plain'); buy.requestSubmit(b); return; }
-      if (ok) added();
+      if (ok) added(id);
     });
   }
   $$('[data-shot]').forEach((a) => a.addEventListener('click', (e) => {

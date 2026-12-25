@@ -61,7 +61,7 @@ function nr_order_lines( $gone = '', $fresh = false ) {
 		$name = wp_strip_all_tags( implode( ', ', array_filter( array_slice( nr_line_name( $p ) ?: [ $p->get_name() ], 0, 2 ) ) ) );
 		$qty  = woocommerce_quantity_input( [ 'input_name' => "nr_qty[$key]", 'input_value' => $line['quantity'], 'min_value' => 1, 'max_value' => $p->get_max_purchase_quantity(), 'product_name' => $name ], $p, false );
 		$drop = '<a role="button" href="' . esc_url( wc_get_cart_remove_url( $key ) ) . '" class="remove" aria-label="' . esc_attr( nr_t( "$name সরান", 'Remove ' . nr_english( $name ) ) ) . '">&times;</a>';
-		$html .= '<li class="nr-line" data-key="' . esc_attr( $key ) . '">'
+		$html .= '<li class="nr-line" data-key="' . esc_attr( $key ) . '" data-id="' . (int) $p->get_id() . '">'
 			. apply_filters( 'woocommerce_cart_item_thumbnail', $p->get_image(), $line, $key )
 			. '<div class="nr-line-name">' . wp_kses_post( nr_pre_tag( apply_filters( 'woocommerce_cart_item_name', $p->get_name(), $line, $key ), $line ) ) . wc_get_formatted_cart_item_data( $line ) . '</div>'
 			. '<div class="nr-line-sum">' . apply_filters( 'woocommerce_cart_item_subtotal', WC()->cart->get_product_subtotal( $p, $line['quantity'] ), $line, $key ) . '</div>'
