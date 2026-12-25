@@ -7,11 +7,11 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'NR_VER', '1.3.0' );
+define( 'NR_VER', '1.4.0' );
 define( 'NR_DIR', get_template_directory() );
 define( 'NR_URI', get_template_directory_uri() );
 
-foreach ( [ 'helpers', 'settings', 'english', 'speed', 'setup', 'admin' ] as $nr_file ) {
+foreach ( [ 'helpers', 'settings', 'cache', 'english', 'speed', 'setup', 'admin' ] as $nr_file ) {
 	require NR_DIR . "/inc/$nr_file.php";
 }
 if ( class_exists( 'WooCommerce' ) ) {

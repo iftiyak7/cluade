@@ -145,15 +145,26 @@ function nr_build_catalog( $ids = null ) {
 		}
 		unset( $s );
 		$map[ $id ] = $key;
+		$slugs      = wp_list_pluck( get_the_terms( $id, 'product_cat' ) ?: [], 'slug' );
+		$mine       = array_values( array_intersect( array_keys( $cats ), $slugs ) );
+		$lab        = $p->get_meta( '_nooriyah_lab' );
+		$own        = [
+			'cats'   => $mine,
+			'cat'    => $mine[0] ?? '',
+			'slugs'  => $slugs,
+			'warm'   => ! empty( $cats[ $mine[0] ?? '' ]['warm'] ),
+			'lab'    => $lab ? 'yes' === $lab : ! empty( $text['lab'] ),
+			'find'   => trim( ( $text['find'] ?? '' ) . ' ' . ( $text['en'] ?? '' ) . ' ' . $p->get_name() . ' ' . $p->get_meta( '_nooriyah_find' ) . ' ' . $p->get_meta( '_nooriyah_en_name' ) ),
+			'hidden' => 'hidden' === $p->get_catalog_visibility(),
+			'sales'  => (int) $p->get_total_sales(),
+		];
 		if ( isset( $items[ $key ] ) ) {
+			$items[ $key ]['each'][ $id ] = $own;
 			$items[ $key ]['sizes']  = array_merge( $items[ $key ]['sizes'], $sizes );
 			$items[ $key ]['sales'] += (int) $p->get_total_sales();
 			$items[ $key ]['one']    = false;
 			continue;
 		}
-		$slugs = wp_list_pluck( get_the_terms( $id, 'product_cat' ) ?: [], 'slug' );
-		$mine  = array_values( array_intersect( array_keys( $cats ), $slugs ) );
-		$lab   = $p->get_meta( '_nooriyah_lab' );
 		$name  = 'f:' === substr( $key, 0, 2 ) ? ( $typed ?: $text['name'] ) : ( $k && $k['title'] === $p->get_name() ? $text['name'] : $p->get_name() );
 		$facts = [];
 		foreach ( array_keys( nr_fact_names() ) as $f ) {
@@ -171,22 +182,15 @@ function nr_build_catalog( $ids = null ) {
 			'short'  => $short,
 			'en'     => nr_isbn( $in_en ) ? ( $text['en'] ?? $in_en ) : $in_en,
 			'en_short' => nr_isbn( $about ) && ! empty( $text['short'] ) ? nr_english( $text['short'] ) : $about,
-			'cats'   => $mine,
-			'cat'    => $mine[0] ?? '',
-			'slugs'  => $slugs,
-			'warm'   => ! empty( $cats[ $mine[0] ?? '' ]['warm'] ),
-			'lab'    => $lab ? 'yes' === $lab : ! empty( $text['lab'] ),
-			'find'   => trim( ( $text['find'] ?? '' ) . ' ' . ( $text['en'] ?? '' ) . ' ' . $p->get_name() . ' ' . $p->get_meta( '_nooriyah_find' ) . ' ' . $p->get_meta( '_nooriyah_en_name' ) ),
 			'facts'  => array_filter( $facts ),
 			'faq'    => $text['faq'] ?? [],
 			'want'   => $text['pick'] ?? '',
 			'preset' => $p->is_type( 'variable' ) ? $p->get_default_attributes() : [],
-			'hidden' => 'hidden' === $p->get_catalog_visibility(),
-			'sales'  => (int) $p->get_total_sales(),
 			'rank'   => $order[ $fam ] ?? 999,
 			'sizes'  => $sizes,
 			'one'    => true,
-		];
+			'each'   => [ $id => $own ],
+		] + $own;
 	}
 	foreach ( $items as &$item ) {
 		usort( $item['sizes'], function ( $a, $b ) {
@@ -199,11 +203,22 @@ function nr_build_catalog( $ids = null ) {
 		} );
 	}
 	unset( $item );
-	uasort( $items, function ( $a, $b ) {
-		return [ $a['gone'], $a['rank'] ] <=> [ $b['gone'], $b['rank'] ];
+	// WooCommerce-এ যেটা আলাদা পণ্য, দোকানেও সেটা আলাদা কার্ড। পণ্যের পেজে অন্য সাইজের লিংক থাকে।
+	$cards = [];
+	foreach ( $items as $key => $item ) {
+		$each = $item['each'];
+		unset( $items[ $key ]['each'], $item['each'], $item['facts'], $item['faq'] );
+		foreach ( count( $each ) > 1 ? $item['sizes'] : [ null ] as $s ) {
+			$card = $s ? array_merge( $item, $each[ $s['page'] ], [ 'key' => "p:{$s['page']}", 'sizes' => [ $s ], 'one' => true, 'pick' => 0, 'gone' => ! $s['in'] && ! $s['ask'] ] ) : $item;
+
+			$cards[ $card['key'] ] = $card + [ 'fam' => $key, 'nth' => count( $cards ) ];
+		}
+	}
+	uasort( $cards, function ( $a, $b ) {
+		return [ $a['gone'], $a['rank'], $a['nth'] ] <=> [ $b['gone'], $b['rank'], $b['nth'] ];
 	} );
 	nr_en( $en );
-	return [ 'ver' => NR_VER, 'made' => time(), 'day' => current_time( 'Y-m-d' ), 'items' => $items, 'map' => $map ];
+	return [ 'ver' => NR_VER, 'made' => time(), 'day' => current_time( 'Y-m-d' ), 'items' => $items, 'cards' => $cards, 'map' => $map ];
 }
 
 /** কার্ডে কোন সাইজ দেখাবে: WooCommerce-এর default, না হলে ডিজাইনের পছন্দ, না হলে স্টকে থাকা প্রথমটা। */
@@ -286,23 +301,37 @@ function nr_cats() {
 /** শর্ত মেনে পণ্যের কার্ড। $cats খালি মানে সব। */
 function nr_items( $cats = [], $limit = 0, $skip = [], $popular = false, $gone = true ) {
 	$out = [];
-	foreach ( nr_catalog()['items'] as $key => $item ) {
-		if ( $item['hidden'] || isset( $skip[ $key ] ) || ( ! $gone && $item['gone'] ) || ( $cats && ! array_intersect( $cats, $item['slugs'] ) ) ) {
+	foreach ( nr_catalog()['cards'] as $key => $item ) {
+		if ( $item['hidden'] || isset( $skip[ $key ] ) || isset( $skip[ $item['fam'] ] ) || ( ! $gone && $item['gone'] ) || ( $cats && ! array_intersect( $cats, $item['slugs'] ) ) ) {
 			continue;
 		}
 		$out[ $key ] = $item;
 	}
 	if ( $popular ) {
 		uasort( $out, function ( $a, $b ) {
-			return [ $a['gone'], $b['sales'], $a['rank'] ] <=> [ $b['gone'], $a['sales'], $b['rank'] ];
+			return [ $a['gone'], $b['sales'], $a['rank'], $a['nth'] ] <=> [ $b['gone'], $a['sales'], $b['rank'], $b['nth'] ];
 		} );
 	}
 	return $limit ? array_slice( $out, 0, $limit, true ) : $out;
 }
-function nr_tested() {
-	return array_filter( nr_items(), function ( $i ) {
-		return $i['lab'];
+/** একই জিনিসের কয়েক সাইজ থাকলে শুধু প্রথমটা: "সাথে নিতে পারেন"-এর মতো ছোট জায়গায়। */
+function nr_one_each( $cards ) {
+	$seen = [];
+	return array_filter( $cards, function ( $i ) use ( &$seen ) {
+		$new                = empty( $seen[ $i['fam'] ] );
+		$seen[ $i['fam'] ] = true;
+		return $new;
 	} );
+}
+/** এই পণ্যটার নিজের কার্ড। */
+function nr_card_of( $id ) {
+	return nr_catalog()['cards'][ "p:$id" ] ?? nr_item( $id );
+}
+/** পরীক্ষাটা জিনিসের, সাইজের না: একই মধুর তিন সাইজ একবারই গোনা। */
+function nr_tested() {
+	return nr_one_each( array_filter( nr_items(), function ( $i ) {
+		return $i['lab'];
+	} ) );
 }
 
 /** পণ্যের পেজের "যা জেনে কিনবেন" ঘরগুলো। */
@@ -340,8 +369,9 @@ add_action( 'rest_api_init', function () {
 					return $x['in'] ? $x['price'] : null;
 				}, $i['sizes'] ) );
 				$pic   = nr_pic( $s );
+				$size  = $i['one'] && $s['label'] ? ', ' . ( $en ? nr_english( $s['label'] ) : $s['label'] ) : '';
 				$out[] = [
-					'n' => $en ? $i['en'] : $i['name'], 'f' => $en ? "{$i['find']} {$i['name']}" : $i['find'], 'c' => $en ? nr_english( $cats[ $i['cat'] ]['name'] ?? '' ) : ( $cats[ $i['cat'] ]['name'] ?? '' ), 'u' => $en ? nr_en_url( $s['url'] ) : $s['url'], 'i' => $pic[0], 'cut' => $pic[3], 'w' => $i['warm'],
+					'n' => ( $en ? $i['en'] : $i['name'] ) . $size, 'f' => $en ? "{$i['find']} {$i['name']}" : $i['find'], 'c' => $en ? nr_english( $cats[ $i['cat'] ]['name'] ?? '' ) : ( $cats[ $i['cat'] ]['name'] ?? '' ), 'u' => $en ? nr_en_url( $s['url'] ) : $s['url'], 'i' => $pic[0], 'cut' => $pic[3], 'w' => $i['warm'],
 					'p' => $i['gone'] ? '' : ( ! $prices ? nr_t( 'দাম জেনে নিন', 'Ask for price' ) : ( count( $prices ) > 1 ? nr_t( nr_taka( min( $prices ) ) . ' থেকে', 'From ' . nr_taka( min( $prices ) ) ) : nr_taka( min( $prices ) ) ) ), 'g' => $i['gone'],
 				];
 			}

@@ -18,9 +18,15 @@ remove_action( 'woocommerce_after_single_product_summary', 'woocommerce_upsell_d
 remove_action( 'woocommerce_after_single_product_summary', 'woocommerce_output_related_products', 20 );
 remove_action( 'woocommerce_cart_collaterals', 'woocommerce_cross_sell_display' );
 
-/** পেজ builder-এ বানানো পুরোনো হোম থাকলেও নতুন হোমটাই দেখায়। */
+/**
+ * পেজ builder-এ বানানো পুরোনো হোম থাকলেও নতুন হোমটাই দেখায়, যদি না Customize-এ নিজের বানানো হোম চাওয়া হয়।
+ * Elementor দিয়ে হোম বদলানোর সময় front-page.php চলে না: সেখানে the_content() নেই, তাই editor লোডিং-এ আটকে যায়।
+ */
 add_filter( 'template_include', function ( $t ) {
-	return is_front_page() && ! isset( $_GET['elementor-preview'] ) ? NR_DIR . '/front-page.php' : $t; // phpcs:ignore
+	if ( ! is_front_page() ) {
+		return $t;
+	}
+	return nr_own_home() ? NR_DIR . '/front-page.php' : ( 'front-page.php' === basename( $t ) ? NR_DIR . '/page.php' : $t );
 }, 9999 );
 
 /** script না চললে ফর্মে সাইজের নম্বর থাকে না। WooCommerce ব্যাগে রাখার ঠিক আগে সাইজ দেখে নম্বরটা মিলিয়ে দেওয়া। */
@@ -180,7 +186,15 @@ add_filter( 'woocommerce_order_needs_shipping_address', function ( $needs, $x, $
 	return $needs && nr_front() && ( ! $order->get_shipping_address_1() || $order->get_shipping_address_1() === $order->get_billing_address_1() ) ? false : $needs;
 }, 20, 3 );
 add_filter( 'woocommerce_cart_shipping_method_full_label', function ( $html, $m ) {
-	return $m->cost > 0 ? '<span>' . esc_html( rtrim( $m->get_label(), ': ' ) ) . '</span>' . wc_price( $m->cost ) : $html;
+	$name = trim( preg_replace( '/\s*\(\s*free\s*\)\s*$/i', '', rtrim( $m->get_label(), ': ' ) ) );
+	$free = $m->cost <= 0;
+	if ( $free && $name === $m->get_label() && 'free_shipping' !== $m->get_method_id() && 'local_pickup' !== $m->get_method_id() ) {
+		return $html;
+	}
+	// দোকানের এই তিনটা নাম WooCommerce-এ English-এ লেখা। অন্য নাম দিলে যা লেখা আছে তা-ই দেখায়।
+	$bangla = [ 'inside jashore municipality' => 'যশোর শহরের ভেতরে', 'store pickup' => 'দোকান থেকে নিজে নেব', 'outside jashore city' => 'যশোরের বাইরে' ];
+	$name   = nr_en() ? $name : ( $bangla[ strtolower( $name ) ] ?? $name );
+	return '<span>' . esc_html( $name ) . '</span>' . ( $free ? '<span class="free">' . nr_t( 'ফ্রি', 'Free' ) . '</span>' : wc_price( $m->cost ) );
 }, 20, 2 );
 /** ফোনে বাংলা সংখ্যা (০১৭...) লিখলেও অর্ডার আটকায় না। */
 add_filter( 'woocommerce_process_checkout_field_billing_phone', function ( $v ) {

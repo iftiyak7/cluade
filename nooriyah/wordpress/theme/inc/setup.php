@@ -37,7 +37,7 @@ add_action( 'wp_head', function () {
 	if ( ! has_site_icon() ) {
 		echo '<link rel="icon" href="' . esc_url( NR_URI . '/assets/img/icon.png' ) . '" type="image/png">' . "\n";
 	}
-	if ( is_front_page() ) {
+	if ( nr_own_home() ) {
 		nr_preload_slide();
 	}
 	echo "<script>document.documentElement.classList.add('js')</script>\n";

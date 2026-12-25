@@ -64,10 +64,41 @@ function nr_cards( $items, $class = 'cards', $eager = 0 ) {
 
 /** হোমের যে সারি নিজে সরে (assets/app.js-এর rows)। script না চললে আঙুলে সরানো যায়। */
 function nr_rail( $items ) {
-	return '<div class="row-box" data-row>' . nr_cards( $items, 'cards rail' )
-		. '<button class="arrow arrow-prev" type="button" data-turn="-1" aria-label="আগের পণ্য" hidden>' . nr_icon( 'left' ) . '</button>'
-		. '<button class="arrow arrow-next" type="button" data-turn="1" aria-label="পরের পণ্য" hidden>' . nr_icon( 'right' ) . '</button>'
-		. '<div class="row-bar" hidden><span class="row-track"><i></i></span><button class="hold" type="button" data-hold aria-label="পণ্য সরানো থামান"><span class="on-play">' . nr_icon( 'pause' ) . '</span><span class="on-hold">' . nr_icon( 'play' ) . '</span></button></div></div>';
+	return nr_slider( nr_cards( $items, 'cards rail' ), 'পণ্য' );
+}
+function nr_slider( $list, $what, $ms = '' ) {
+	return '<div class="row-box" data-row' . ( $ms ? "=\"$ms\"" : '' ) . ">$list"
+		. '<button class="arrow arrow-prev" type="button" data-turn="-1" aria-label="আগের ' . $what . '" hidden>' . nr_icon( 'left' ) . '</button>'
+		. '<button class="arrow arrow-next" type="button" data-turn="1" aria-label="পরের ' . $what . '" hidden>' . nr_icon( 'right' ) . '</button>'
+		. '<div class="row-bar" hidden><span class="row-track"><i></i></span><button class="hold" type="button" data-hold aria-label="' . $what . ' সরানো থামান"><span class="on-play">' . nr_icon( 'pause' ) . '</span><span class="on-hold">' . nr_icon( 'play' ) . '</span></button></div></div>';
+}
+
+/** ক্রেতার লেখা, নিজে সরে। পণ্যের কথা হলে তার ছবি আর লিংক, না হলে নামের প্রথম অক্ষর। */
+function nr_says() {
+	$li = '';
+	for ( $i = 1; $i <= NR_REVIEWS; $i++ ) {
+		$text = trim( (string) nr_opt( "review{$i}_text" ) );
+		if ( '' === $text ) {
+			continue;
+		}
+		$who  = trim( (string) nr_opt( "review{$i}_who" ) );
+		$id   = (int) nr_opt( "review{$i}_product" );
+		$item = $id && function_exists( 'nr_item' ) ? nr_item( $id ) : null;
+		if ( $item ) {
+			$s    = array_values( array_filter( $item['sizes'], function ( $x ) use ( $id ) {
+				return in_array( $id, [ (int) $x['page'], (int) $x['id'] ], true );
+			} ) )[0] ?? $item['sizes'][0];
+			$face = '<a class="say-pic" href="' . esc_url( $s['url'] ) . '" aria-label="' . esc_attr( $item['name'] ) . '">' . nr_pic_html( $s ) . '</a>';
+		} else {
+			$face = '<span class="say-pic" aria-hidden="true">' . ( preg_match( '/^[A-Za-z]/', $who ) ? esc_html( $who[0] ) : nr_icon( 'bag' ) ) . '</span>';
+		}
+		$li .= '<li><figure><blockquote' . ( mb_strlen( $text ) < 100 ? ' class="brief"' : '' ) . '>' . esc_html( $text ) . "</blockquote><figcaption>$face<span><strong>" . esc_html( $who ) . '</strong>' . esc_html( nr_opt( "review{$i}_what" ) ) . "</span></figcaption></figure></li>\n";
+	}
+	if ( $li ) {
+		echo '<section class="reviews sec" aria-labelledby="rev-h"><div class="container"><div class="sec-head"><h2 id="rev-h">হাতে পেয়ে যা লিখেছেন</h2>'
+			. ( nr_opt( 'facebook' ) ? '<a class="more" href="' . esc_url( nr_opt( 'facebook' ) ) . '">Facebook-এ দেখুন' . nr_icon( 'right' ) . '</a>' : '' ) . '</div>'
+			. nr_slider( "<ul class=\"says rail\">$li</ul>", 'রিভিউ', 6500 ) . '</div></section>'; // phpcs:ignore
+	}
 }
 
 /** হোমের একটা সারি। */

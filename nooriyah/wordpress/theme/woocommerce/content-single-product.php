@@ -84,18 +84,20 @@ $alone  = 'simple' === $item['type'];
 			<?php
 			$facts = [];
 			foreach ( nr_fact_names() as $k => $name ) {
-				if ( 'use' === $k ) {
-					$facts['ল্যাব'] = $item['lab'] ? 'যবিপ্রবি (JUST) ল্যাবে পরীক্ষিত।' : 'এই পণ্যে আমরা ল্যাব পরীক্ষার দাবি করি না।';
+				if ( 'use' === $k && $item['lab'] ) {
+					$facts['ল্যাব'] = 'যবিপ্রবি (JUST) ল্যাবে পরীক্ষিত।';
 				}
 				if ( ! empty( $item['facts'][ $k ] ) ) {
 					$facts[ $name ] = $item['facts'][ $k ];
 				}
 			}
-			echo '<section class="idcard" aria-labelledby="id-h"><h2 id="id-h">যা জেনে কিনবেন</h2><dl class="facts">';
-			foreach ( $facts as $name => $text ) {
-				echo '<div><dt>' . esc_html( $name ) . '</dt><dd>' . esc_html( $text ) . '</dd></div>';
+			if ( $facts ) {
+				echo '<section class="idcard" aria-labelledby="id-h"><h2 id="id-h">যা জেনে কিনবেন</h2><dl class="facts">';
+				foreach ( $facts as $name => $text ) {
+					echo '<div><dt>' . esc_html( $name ) . '</dt><dd>' . esc_html( $text ) . '</dd></div>';
+				}
+				echo '</dl></section>';
 			}
-			echo '</dl></section>';
 
 			// WooCommerce-এর বিবরণ, রিভিউ আর প্লাগইনের ট্যাব
 			$folds = '';
@@ -118,7 +120,7 @@ $alone  = 'simple' === $item['type'];
 				}
 			}
 			$qa = $item['faq'];
-			$qa[] = [ "যশোরে {$item['name']} কোথায় পাব?", 'যশোর সদরের জামরুলতলার দোকান NOORIYAH-এ। ' . nr_opt( 'phone' ) . ' নম্বরে কল বা WhatsApp করলে সারা দেশে ক্যাশ অন ডেলিভারিতে পাঠাই।' ];
+			$qa[] = [ ( 'gur' === $item['cat'] ? '' : 'যশোরে ' ) . "{$item['name']} কোথায় পাব?", 'যশোর সদরের জামরুলতলার দোকান NOORIYAH-এ। ' . nr_opt( 'phone' ) . ' নম্বরে কল বা WhatsApp করলে সারা দেশে ক্যাশ অন ডেলিভারিতে পাঠাই।' ];
 			$qa[] = [ 'ভেজাল পেলে কি টাকা ফেরত পাব?', 'ডেলিভারির ' . nr_days() . 'ের মধ্যে ভেজাল পেলে বা ভিডিওতে যেমন দেখানো হয়েছে তেমন না হলে বদলে দেওয়া হয় বা পুরো টাকা ফেরত দেওয়া হয়।' ];
 			foreach ( $qa as $x ) {
 				$folds .= nr_fold( $x[0], '<p>' . esc_html( $x[1] ) . '</p>' );
@@ -130,7 +132,7 @@ $alone  = 'simple' === $item['type'];
 </div>
 <?php
 $others = nr_items( $item['cat'] ? [ $item['cat'] ] : [], 0, [ $item['key'] => 1 ], false, false );
-$others = array_slice( $others + nr_items( [], 0, [ $item['key'] => 1 ], true, false ), 0, 5, true );
+$others = array_slice( nr_one_each( $others + nr_items( [], 0, [ $item['key'] => 1 ], true, false ) ), 0, 5, true );
 if ( $others ) {
 	echo '<section class="sec also" aria-labelledby="also-h"><div class="container"><div class="sec-head"><h2 id="also-h">সাথে নিতে পারেন</h2><a class="more" href="' . esc_url( $cat['url'] ?? nr_shop_url() ) . '">সব দেখুন' . nr_icon( 'right' ) . '</a></div>' . nr_cards( $others, 'cards rail' ) . '</div></section>';
 }

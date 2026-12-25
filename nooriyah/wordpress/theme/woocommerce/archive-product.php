@@ -58,7 +58,7 @@ if ( $whole ) {
 		$items = [];
 		while ( have_posts() ) {
 			the_post();
-			$i = nr_item( get_the_ID() );
+			$i = nr_card_of( get_the_ID() );
 			if ( $i ) {
 				$items[ $i['key'] ] = $i;
 			}

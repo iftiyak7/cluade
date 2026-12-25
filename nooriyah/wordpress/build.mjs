@@ -81,12 +81,12 @@ const known = {
     return { heading: s.h, text: s.p, button: s.go, product: row ? row[0] : 0, link: s.href ? (s.href.includes('#') ? cats[s.href.split('#')[1]][0] : 'shop') : '', pic: s.pic, cut: s.cut, alt: s.alt };
   }),
   promos: PROMOS.map((x) => ({ product: live.find((l) => l[3] === x.slug)[0], heading: x.h, text: x.p, pic: x.pic })),
-  reviews, promise, normal,
+  reviews: reviews.map((r) => ({ ...r, product: r.product ? live.find((l) => l[3] === r.product && (r.product !== 'mustard-oil' || l[4] === '৫ লিটার'))[0] : 0 })), promise, normal,
   cuts: CUTS, icons: ICONS, jar: JAR, wa: waIcon,
 };
-['logo-white', 'shelves', 'hero-900', ...PROMOS.map((x) => x.pic)].forEach((n) => { pics[n] = size(n); });
+['logo-white', 'shelves', 'order-phone', ...PROMOS.map((x) => x.pic)].forEach((n) => { pics[n] = size(n); });
 known.pics = pics;
-known.site = Object.fromEntries(['phone', 'whatsapp', 'email', 'address', 'facebook', 'instagram', 'tiktok', 'map', 'callHours'].map((k) => [k, site[k]]));
+known.site = Object.fromEntries(['phone', 'whatsapp', 'email', 'address', 'facebook', 'instagram', 'map', 'callHours'].map((k) => [k, site[k]]));
 writeFileSync(join(out, 'inc', 'known.php'), `<?php\n// wordpress/build.mjs থেকে তৈরি, হাতে বদলাবেন না। দাম এখানে নেই: দাম, স্টক আর সাইজ সবসময় WooCommerce থেকে আসে।\ndefined( 'ABSPATH' ) || exit;\nreturn ${php(known)};\n`);
 
 // ── English: ওয়েবসাইটের অভিধান আর থিমের বাড়তি লেখা একসাথে ──

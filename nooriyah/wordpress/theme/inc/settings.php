@@ -1,6 +1,8 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 
+const NR_REVIEWS = 12; // হোমে সর্বোচ্চ কয়টা রিভিউ
+
 /** Customizer-এর সব ঘর আর তাদের শুরুর মান। */
 function nr_defaults() {
 	static $d = null;
@@ -10,8 +12,8 @@ function nr_defaults() {
 	$s = nr_known( 'site' );
 	$d = [
 		'phone' => $s['phone'], 'whatsapp' => $s['whatsapp'], 'email' => $s['email'], 'address' => $s['address'], 'hours' => $s['callHours'],
-		'facebook' => $s['facebook'], 'instagram' => $s['instagram'], 'tiktok' => $s['tiktok'], 'map' => $s['map'],
-		'charge_in' => 'ফ্রি', 'charge_out' => '৳১১০', 'refund_days' => '10', 'one_page' => true, 'simple_checkout' => true, 'english' => true,
+		'facebook' => $s['facebook'], 'instagram' => $s['instagram'], 'map' => $s['map'],
+		'charge_in' => 'ফ্রি', 'charge_out' => '৳১১০', 'refund_days' => '10', 'page_home' => false, 'page_cache' => true, 'late_js' => true, 'one_page' => true, 'simple_checkout' => true, 'english' => true,
 	];
 	$slides = nr_known( 'slides' );
 	for ( $i = 1; $i <= 6; $i++ ) {
@@ -22,9 +24,9 @@ function nr_defaults() {
 		$i++;
 		$d += [ "promo{$i}_product" => $x['product'], "promo{$i}_heading" => $x['heading'], "promo{$i}_text" => $x['text'], "promo{$i}_image" => '' ];
 	}
-	foreach ( nr_known( 'reviews' ) as $i => $x ) {
-		$i++;
-		$d += [ "review{$i}_text" => $x['text'], "review{$i}_who" => $x['who'], "review{$i}_what" => $x['what'] ];
+	for ( $i = 1; $i <= NR_REVIEWS; $i++ ) {
+		$x  = nr_known( 'reviews' )[ $i - 1 ] ?? [ 'text' => '', 'who' => '', 'what' => '', 'product' => 0 ];
+		$d += [ "review{$i}_text" => $x['text'], "review{$i}_who" => $x['who'], "review{$i}_what" => $x['what'], "review{$i}_product" => $x['product'] ];
 	}
 	return $d;
 }
@@ -54,11 +56,14 @@ add_action( 'customize_register', function ( $c ) {
 	$add( 'nr_shop', 'charge_in', 'যশোর শহরে ডেলিভারি', 'text', 'শুধু লেখা হিসেবে দেখায়। আসল চার্জ বদলাতে WooCommerce > Settings > Shipping।' );
 	$add( 'nr_shop', 'charge_out', 'সারা দেশে ডেলিভারি' );
 	$add( 'nr_shop', 'refund_days', 'ভেজাল হলে কতদিনে ফেরত (দিন)', 'number' );
-	foreach ( [ 'facebook' => 'Facebook', 'instagram' => 'Instagram', 'tiktok' => 'TikTok', 'map' => 'Google ম্যাপ' ] as $k => $l ) {
+	foreach ( [ 'facebook' => 'Facebook', 'instagram' => 'Instagram', 'map' => 'Google ম্যাপ' ] as $k => $l ) {
 		$add( 'nr_shop', $k, "$l লিংক", 'url' );
 	}
 	$add( 'nr_shop', 'one_page', 'ব্যাগের পেজ থেকেই অর্ডার', 'checkbox', 'ব্যাগের পেজেই নাম, মোবাইল আর ঠিকানার ঘর থাকে। বন্ধ করলে অর্ডারের জন্য আগের মতো আলাদা পেজ খোলে।' );
 	$add( 'nr_shop', 'simple_checkout', 'চেকআউটে শুধু নাম, মোবাইল আর ঠিকানা', 'checkbox', 'Checkout Field Editor প্লাগইনে নিজের বানানো ঘরগুলো দেখাতে চাইলে এই টিক তুলে দিন।' );
+	$add( 'nr_shop', 'page_home', 'হোমে নিজের বানানো পেজ দেখান', 'checkbox', 'টিক না থাকলে থিমের নতুন হোম দেখায়। টিক দিলে Settings > Reading-এ বাছা পেজটা দেখায়, যেটা Elementor দিয়ে বদলানো যায়।' );
+	$add( 'nr_shop', 'page_cache', 'তৈরি পেজ জমা রেখে তাড়াতাড়ি দেখানো', 'checkbox', 'ব্যাগ খালি থাকলে ক্রেতা জমানো পেজ পান। দাম, স্টক বা লেখা বদলালে নিজে থেকেই নতুন হয়। আলাদা cache প্লাগইন চালু থাকলে এটা এমনিই বন্ধ থাকে।' );
+	$add( 'nr_shop', 'late_js', 'প্লাগইনের স্ক্রিপ্ট পেজ আঁকার পরে', 'checkbox', 'ফোনে পেজ আগে দেখা যায়। কোনো প্লাগইন ঠিকমতো না চললে এই টিক তুলে দেখুন।' );
 	$add( 'nr_shop', 'english', 'English ভার্সন চালু', 'checkbox', 'উপরে বাংলা / English বদলানোর লিংক থাকে। বন্ধ করলে /en/ পেজগুলো আর খোলে না।' );
 
 	for ( $i = 1; $i <= 6; $i++ ) {
@@ -79,10 +84,11 @@ add_action( 'customize_register', function ( $c ) {
 		$add( "nr_promo$i", "promo{$i}_image", 'ছবি', 'image', '৭২০ × ৪৮০' );
 	}
 	$c->add_section( 'nr_reviews', [ 'title' => 'হোমের রিভিউ', 'panel' => 'nr', 'description' => 'শুধু আসল ক্রেতার লেখা দিন। লেখা খালি রাখলে সেটা দেখাবে না।' ] );
-	foreach ( [ 1, 2, 3 ] as $i ) {
+	for ( $i = 1; $i <= NR_REVIEWS; $i++ ) {
 		$add( 'nr_reviews', "review{$i}_text", 'রিভিউ ' . nr_digits( $i ), 'textarea' );
 		$add( 'nr_reviews', "review{$i}_who", 'কে লিখেছেন' );
 		$add( 'nr_reviews', "review{$i}_what", 'কোথায়, কবে' );
+		$add( 'nr_reviews', "review{$i}_product", 'কোন পণ্য নিয়ে (ছবি আর লিংক আসবে)', 'product' );
 	}
 } );
 

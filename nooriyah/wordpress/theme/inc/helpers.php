@@ -36,6 +36,15 @@ function nr_icon( $name ) {
 }
 
 /** থিমের সাথে আসা ছবি। */
+/** Elementor-এর editor-এর ভেতরে পেজটা খোলা হয়েছে কি না। */
+function nr_in_builder() {
+	return isset( $_GET['elementor-preview'] ); // phpcs:ignore
+}
+/** থিমের নতুন হোম দেখানো হচ্ছে কি না। */
+function nr_own_home() {
+	return is_front_page() && ! ( is_page() && ( nr_in_builder() || nr_opt( 'page_home' ) ) );
+}
+
 function nr_img( $name, $alt = '', $attrs = '' ) {
 	$size = nr_known( 'pics' )[ $name ] ?? null;
 	return '<img src="' . esc_url( NR_URI . "/assets/img/$name.webp" ) . '" alt="' . esc_attr( $alt ) . '"' . ( $size ? " width=\"$size[0]\" height=\"$size[1]\"" : '' ) . ( $attrs ? " $attrs" : '' ) . '>';
@@ -55,7 +64,12 @@ function nr_tel() {
 
 /** "যশোর শহরে ফ্রি, সারা দেশে ৳১১০" */
 function nr_charge_line() {
-	return 'যশোর শহরে ' . nr_opt( 'charge_in' ) . ', সারা দেশে ' . nr_opt( 'charge_out' );
+	return 'যশোর শহরে ' . nr_charge( 'charge_in' ) . ', সারা দেশে ' . nr_charge( 'charge_out' );
+}
+/** Customize-এর ঘরে শুধু "৳" থেকে গেলে বা খালি হয়ে গেলে আগের চার্জটাই দেখায়, আধখানা দাম না। */
+function nr_charge( $k ) {
+	$v = trim( nr_opt( $k ) );
+	return preg_match( '/[\p{L}\p{N}]/u', $v ) ? $v : nr_defaults()[ $k ];
 }
 function nr_days() {
 	return nr_digits( nr_opt( 'refund_days' ) ) . ' দিন';
@@ -119,8 +133,8 @@ function nr_links( $keys ) {
 	return $out;
 }
 
-/** Appearance > Menus-এ মেনু বানালে সেটা, না বানালে উপরের লিংক। */
-function nr_menu( $where, $keys, $tail = '' ) {
+/** Appearance > Menus-এ মেনু বানালে সেটার লিংক, না বানালে উপরেরগুলো। */
+function nr_menu_links( $where, $keys ) {
 	$locations = get_nav_menu_locations();
 	$items     = empty( $locations[ $where ] ) ? [] : wp_get_nav_menu_items( $locations[ $where ] );
 	$links     = [];
@@ -129,8 +143,11 @@ function nr_menu( $where, $keys, $tail = '' ) {
 			$links[] = [ $i->url, $i->title, untrailingslashit( $i->url ) === untrailingslashit( home_url( add_query_arg( [] ) ) ) ];
 		}
 	}
+	return $links ?: nr_links( $keys );
+}
+function nr_menu( $where, $keys, $tail = '' ) {
 	$html = '';
-	foreach ( $links ?: nr_links( $keys ) as list( $url, $name, $here ) ) {
+	foreach ( nr_menu_links( $where, $keys ) as list( $url, $name, $here ) ) {
 		$a     = '<a href="' . esc_url( $url ) . '"' . ( $here ? ' aria-current="page"' : '' ) . '>' . esc_html( $name ) . $tail . '</a>';
 		$html .= 'primary' === $where && ! $tail ? $a : "<li>$a</li>";
 	}

@@ -16,7 +16,7 @@ $waves  = [ 'M0 18C60 2 130 40 220 34S330 6 400 24', 'M0 34C70 48 130 8 220 14S3
 // phpcs:disable WordPress.Security.EscapeOutput
 ?>
 <section class="slider container" aria-roledescription="স্লাইডার" aria-label="এখনকার আয়োজন" data-slider>
-	<h1 class="visually-hidden">NOORIYAH: যশোরের মধু, ঘানির সরিষার তেল, খেজুর গুড় আর মসলা</h1>
+	<h1 class="visually-hidden">NOORIYAH: মধু, ঘানির সরিষার তেল, খেজুর গুড় আর মসলা</h1>
 	<ul class="track" tabindex="-1">
 	<?php foreach ( $slides as $i => $s ) : ?>
 		<li class="slide" role="group" aria-roledescription="স্লাইড" aria-label="<?php echo nr_bn( count( $slides ) ) . 'টির ' . nr_bn( $i + 1 ) . ' নম্বর'; ?>">
@@ -46,7 +46,7 @@ $waves  = [ 'M0 18C60 2 130 40 220 34S330 6 400 24', 'M0 34C70 48 130 8 220 14S3
 <section class="facts-bar" aria-label="যে কথাগুলো দিই">
 	<ul class="container">
 		<li><?php echo nr_icon( 'cash' ); ?><div><b>হাতে পেয়ে টাকা দিন</b><span>ক্যাশ অন ডেলিভারি</span></div></li>
-		<li><?php echo nr_icon( 'truck' ); ?><div><b>যশোর শহরে <?php echo esc_html( nr_opt( 'charge_in' ) ); ?> ডেলিভারি</b><span>সারা দেশে <?php echo esc_html( nr_opt( 'charge_out' ) ); ?></span></div></li>
+		<li><?php echo nr_icon( 'truck' ); ?><div><b>যশোর শহরে <?php echo esc_html( nr_charge( 'charge_in' ) ); ?> ডেলিভারি</b><span>সারা দেশে <?php echo esc_html( nr_opt( 'charge_out' ) ); ?></span></div></li>
 		<li><?php echo nr_icon( 'shield' ); ?><div><b>ভেজালে টাকা ফেরত</b><span>ডেলিভারির <?php echo esc_html( nr_days() ); ?>ের মধ্যে</span></div></li>
 		<?php if ( $tested ) : ?>
 		<li><?php echo nr_icon( 'lab' ); ?><div><b><?php echo nr_bn( $tested ); ?>টি পণ্য ল্যাবে পরীক্ষিত</b><span>যবিপ্রবি (JUST) ল্যাবে</span></div></li>
@@ -127,19 +127,11 @@ $rules = nr_page( 'verify' ) ?: nr_page( 'returns' );
 		<ul>
 			<li><?php echo nr_icon( 'open' ); ?><div><h3>সামনেই খুলে দেখুন</h3><p>ডেলিভারিকর্মী থাকতেই প্যাকেট খুলুন। ভাঙা, লিক বা ভুল হলে তখনই ফেরত দিন।</p></div></li>
 			<li><?php echo nr_icon( 'shield' ); ?><div><h3>ভেজাল হলে পুরো টাকা</h3><p>দোষ আমাদের হলে সিল ভাঙা থাকলেও ফেরত নিই, কুরিয়ার খরচও আমাদের।</p></div></li>
-			<li><?php echo nr_icon( 'lab' ); ?><div><h3>ল্যাবের কথা শুধু যেটার হয়েছে</h3><p>পরীক্ষিত <?php echo nr_bn( $tested ); ?>টা পণ্যে চিহ্ন দেওয়া আছে। বাকিগুলোতে ল্যাবের দাবি করি না।</p></div></li>
+			<li><?php echo nr_icon( 'lab' ); ?><div><h3>ল্যাবের কথা শুধু যেটার হয়েছে</h3><p>পরীক্ষিত <?php echo nr_bn( $tested ); ?>টা পণ্যে চিহ্ন দেওয়া আছে।</p></div></li>
 		</ul>
 	</div>
 </section>
 
 <?php
-$quotes = '';
-foreach ( [ 1, 2, 3 ] as $i ) {
-	if ( trim( nr_opt( "review{$i}_text" ) ) ) {
-		$quotes .= '<figure><blockquote>' . esc_html( nr_opt( "review{$i}_text" ) ) . '</blockquote><figcaption><strong>' . esc_html( nr_opt( "review{$i}_who" ) ) . '</strong>' . esc_html( nr_opt( "review{$i}_what" ) ) . '</figcaption></figure>';
-	}
-}
-if ( $quotes ) {
-	echo '<section class="reviews sec" aria-labelledby="rev-h"><div class="container"><h2 id="rev-h">হাতে পেয়ে যা লিখেছেন</h2><div class="quotes">' . $quotes . '</div></div></section>';
-}
+nr_says();
 get_footer();

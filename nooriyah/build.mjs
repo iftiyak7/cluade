@@ -18,6 +18,7 @@ const bn = (n) => Number(n).toLocaleString('en-IN').replace(/\d/g, (d) => '০�
 const taka = (n) => `৳${bn(n)}`;
 const cat = (id) => categories.find((c) => c.id === id);
 const inCat = (id) => products.filter((p) => p.cat === id);
+const footCol = (title, links, more = '') => `<nav class="foot-col${more}" aria-label="${title}"><h2>${title}</h2><ul>${links.map(([to, name]) => `<li><a href="${to}">${name.replace(/&(?!amp;)/g, '&amp;')}</a></li>`).join('')}</ul></nav>`;
 const WA = `https://wa.me/${site.whatsapp}`;
 const wa = (text) => `${WA}?text=${encodeURIComponent(text)}`;
 
@@ -76,12 +77,19 @@ const cards = (list, cls = 'cards') => `<ul class="${cls}">
     </ul>`;
 const onShelf = (id) => [...inCat(id)].sort((a, x) => gone(a) - gone(x));
 /** হোমের সারি, যেটা নিজে সরে (app.js-এর rows)। script না চললে আঙুলে সরানো যায়। */
-const rail = (list) => `<div class="row-box" data-row>
-    ${cards(list, 'cards rail')}
-    <button class="arrow arrow-prev" type="button" data-turn="-1" aria-label="আগের পণ্য" hidden>${icon('left')}</button>
-    <button class="arrow arrow-next" type="button" data-turn="1" aria-label="পরের পণ্য" hidden>${icon('right')}</button>
-    <div class="row-bar" hidden><span class="row-track"><i></i></span><button class="hold" type="button" data-hold aria-label="পণ্য সরানো থামান"><span class="on-play">${icon('pause')}</span><span class="on-hold">${icon('play')}</span></button></div>
+const rail = (list) => slider(cards(list, 'cards rail'), 'পণ্য', 'data-row');
+const slider = (list, what, how) => `<div class="row-box" ${how}>
+    ${list}
+    <button class="arrow arrow-prev" type="button" data-turn="-1" aria-label="আগের ${what}" hidden>${icon('left')}</button>
+    <button class="arrow arrow-next" type="button" data-turn="1" aria-label="পরের ${what}" hidden>${icon('right')}</button>
+    <div class="row-bar" hidden><span class="row-track"><i></i></span><button class="hold" type="button" data-hold aria-label="${what} সরানো থামান"><span class="on-play">${icon('pause')}</span><span class="on-hold">${icon('play')}</span></button></div>
     </div>`;
+/** রিভিউ কার্ড: পণ্যের কথা হলে তার ছবি আর লিংক, না হলে নামের প্রথম অক্ষর। */
+const say = (r) => {
+  const p = r.product && products.find((x) => x.slug === r.product);
+  const face = p ? `<a class="say-pic" href="${p.slug}.html" aria-label="${p.name}">${small(p, defaultSize(p))}</a>` : `<span class="say-pic" aria-hidden="true">${/^[A-Za-z]/.test(r.who) ? r.who[0] : icon('bag')}</span>`;
+  return `<li><figure><blockquote${r.text.length < 100 ? ' class="brief"' : ''}>${r.text}</blockquote><figcaption>${face}<span><strong>${r.who}</strong>${r.what}</span></figcaption></figure></li>`;
+};
 const fold = ([q, ...a], open) => `<details class="fold"${open ? ' open' : ''}><summary>${q}${icon('down')}</summary>${a.map((x) => `<p>${x}</p>`).join('')}</details>`;
 const promiseTable = `<table>
         <thead><tr><th scope="col">কী হয়েছে</th><th scope="col">কতক্ষণের মধ্যে জানাবেন</th><th scope="col">কী পাবেন</th></tr></thead>
@@ -150,28 +158,28 @@ ${head}<link rel="stylesheet" href="site.css">
 ${body}
 </main>
 ${order ? orderBand : ''}
-<footer class="foot">
+<footer class="foot" lang="en">
   <div class="container">
     <div class="foot-in">
-      <div>
+      <div class="foot-brand">
         ${img('logo-white', 'NOORIYAH', 'loading="lazy"')}
-        <address>${site.address}<br>ফোন ও WhatsApp: ${site.phone}<br>${site.email}${site.tradeLicence ? `<br>ট্রেড লাইসেন্স: ${site.tradeLicence}` : ''}</address>
+        <p>Honey, ghani mustard oil, gur, spices and nuts. Open the parcel at your door and check it first.</p>
+        <ul class="leaves">
+          <li><a href="${site.facebook}" aria-label="NOORIYAH on Facebook">${icon('facebook')}</a></li>
+          <li><a href="${site.instagram}" aria-label="NOORIYAH on Instagram">${icon('instagram')}</a></li>
+          <li><a href="${esc(wa('আসসালামু আলাইকুম, একটা কথা জানতে চাই।'))}" aria-label="NOORIYAH on WhatsApp">${waIcon}</a></li>
+        </ul>
       </div>
-      <nav aria-label="পণ্যের তাক"><ul class="two">${categories.map((c) => `<li><a href="shop.html#${c.id}">${c.name}</a></li>`).join('')}</ul></nav>
-      <nav aria-label="দোকানের নিয়ম"><ul>
-        <li><a href="returns.html">ফেরত ও রিফান্ড</a></li>
-        <li><a href="terms.html">শর্তাবলী</a></li>
-        <li><a href="privacy.html">গোপনীয়তা</a></li>
-        <li><a href="contact.html">যোগাযোগ</a></li>
-      </ul></nav>
-      <nav aria-label="সোশ্যাল মিডিয়া"><ul>
-        <li><a href="${site.facebook}">Facebook</a></li>
-        <li><a href="${site.instagram}">Instagram</a></li>
-        <li><a href="${site.tiktok}">TikTok</a></li>
-        <li><a href="${site.map}">ম্যাপে দোকান</a></li>
-      </ul></nav>
+      ${footCol('Shop by', [...categories.map((c) => [`shop.html#${c.id}`, english(c.name)]), ['shop.html', 'All products']], ' two')}
+      ${footCol('Information', [['about.html', 'About us'], ['contact.html', 'Contact'], ['terms.html', 'Terms'], ['privacy.html', 'Privacy']])}
+      ${footCol('Help', [['promise.html', 'Check &amp; return'], ['returns.html', 'Returns &amp; refunds'], ['bag.html', 'Your cart'], [esc(wa('আসসালামু আলাইকুম, একটা কথা জানতে চাই।')), 'Ask on WhatsApp']])}
     </div>
-    <small>© ২০২৬ নুরিয়াহ, যশোর। আমরা কখনো পিন বা ওটিপি চাই না।</small>
+    <address>
+      <a href="${site.map}">${icon('pin')}<span>${english(site.address)}</span></a>
+      <a href="tel:${site.phoneIntl}">${icon('phone')}<span>${site.phone}</span></a>
+      <a href="mailto:${site.email}">${icon('mail')}<span>${site.email}</span></a>
+    </address>
+    <small>© 2026 NOORIYAH. All rights reserved.${site.tradeLicence ? ` Trade licence: ${site.tradeLicence}` : ''}</small>
   </div>
 </footer>
 ${bar || `<nav class="thumbbar" aria-label="দ্রুত মেনু">
@@ -207,7 +215,7 @@ ${file === 'bag.html' ? '' : `<a class="jar" href="bag.html" data-bag-link data-
 
 const orderBand = `<section class="order container" aria-labelledby="order-h">
   <div class="order-in">
-    <img src="img/hero-900.webp" width="900" height="635" alt="" loading="lazy">
+    <picture><source media="(min-width: 60rem)" srcset="img/order-wide.webp"><img src="img/order-phone.webp" width="800" height="480" alt="" loading="lazy"></picture>
     <div class="order-copy">
       <h2 id="order-h">ফোনেই অর্ডার করতে চান?</h2>
       <p>কল ধরি ${site.callHours}। WhatsApp-এ যেকোনো সময় লিখে রাখুন।</p>
@@ -255,12 +263,12 @@ const slide = (s, i) => {
 
 const home = page({
   file: 'index.html',
-  title: 'NOORIYAH | যশোরে খাঁটি মধু, ঘানির সরিষার তেল ও খেজুর গুড়',
+  title: 'NOORIYAH | খাঁটি মধু, ঘানির সরিষার তেল ও খেজুর গুড়',
   desc: 'যশোরের জামরুলতলার দোকান NOORIYAH। মধু, কাঠের ঘানির সরিষার তেল, খেজুর গুড় ও মসলা। ডেলিভারিতে খুলে দেখে নিন, কথা না মিললে ১০ দিনে বদল বা টাকা ফেরত।',
   head: '<link rel="preload" as="image" href="img/slide-gur-p.webp" media="(max-width: 47.99rem)" fetchpriority="high">\n<link rel="preload" as="image" href="img/slide-gur-1280.webp" imagesrcset="img/slide-gur-1280.webp 1280w, img/slide-gur-2000.webp 2000w" imagesizes="(max-width: 90rem) 100vw, 1360px" media="(min-width: 48rem)" fetchpriority="high">\n',
   ld: [{ '@type': 'WebSite', url: site.url, name: site.name, inLanguage: 'bn' }],
   body: `<section class="slider container" aria-roledescription="স্লাইডার" aria-label="এখনকার আয়োজন" data-slider>
-  <h1 class="visually-hidden">NOORIYAH: যশোরের মধু, ঘানির সরিষার তেল, খেজুর গুড় আর মসলা</h1>
+  <h1 class="visually-hidden">NOORIYAH: মধু, ঘানির সরিষার তেল, খেজুর গুড় আর মসলা</h1>
   <ul class="track" tabindex="-1">
     ${SLIDES.map(slide).join('\n    ')}
   </ul>
@@ -314,17 +322,15 @@ ${row('nuts')}
     <ul>
       <li>${icon('open')}<div><h3>সামনেই খুলে দেখুন</h3><p>ডেলিভারিকর্মী থাকতেই প্যাকেট খুলুন। ভাঙা, লিক বা ভুল হলে তখনই ফেরত দিন।</p></div></li>
       <li>${icon('shield')}<div><h3>ভেজাল হলে পুরো টাকা</h3><p>দোষ আমাদের হলে সিল ভাঙা থাকলেও ফেরত নিই, কুরিয়ার খরচও আমাদের।</p></div></li>
-      <li>${icon('lab')}<div><h3>ল্যাবের কথা শুধু যেটার হয়েছে</h3><p>পরীক্ষিত ${bn(tested.length)}টা পণ্যে চিহ্ন দেওয়া আছে। বাকিগুলোতে ল্যাবের দাবি করি না।</p></div></li>
+      <li>${icon('lab')}<div><h3>ল্যাবের কথা শুধু যেটার হয়েছে</h3><p>পরীক্ষিত ${bn(tested.length)}টা পণ্যে চিহ্ন দেওয়া আছে।</p></div></li>
     </ul>
   </div>
 </section>
 
 <section class="reviews sec" aria-labelledby="rev-h">
   <div class="container">
-    <h2 id="rev-h">হাতে পেয়ে যা লিখেছেন</h2>
-    <div class="quotes">
-      ${reviews.map((r) => `<figure><blockquote>${r.text}</blockquote><figcaption><strong>${r.who}</strong>${r.what}</figcaption></figure>`).join('\n      ')}
-    </div>
+    <div class="sec-head"><h2 id="rev-h">হাতে পেয়ে যা লিখেছেন</h2><a class="more" href="${site.facebook}">Facebook-এ দেখুন${icon('right')}</a></div>
+    ${slider(`<ul class="says rail">${reviews.map(say).join('\n      ')}</ul>`, 'রিভিউ', 'data-row="6500"')}
   </div>
 </section>`,
 });
@@ -360,7 +366,7 @@ const productPage = (p) => {
   const facts = [
     ['কোথা থেকে', p.source],
     ['স্বাদ ও রং', p.taste],
-    ['ল্যাব', p.lab ? `যবিপ্রবি (JUST) ল্যাবে পরীক্ষিত।${report ? ` <a href="${report}">রিপোর্ট দেখুন</a>` : ''}` : 'এই পণ্যে আমরা ল্যাব পরীক্ষার দাবি করি না।'],
+    ['ল্যাব', p.lab ? `যবিপ্রবি (JUST) ল্যাবে পরীক্ষিত।${report ? ` <a href="${report}">রিপোর্ট দেখুন</a>` : ''}` : ''],
     ['ব্যবহার', p.use],
     ['রাখার নিয়ম', p.keep],
     ['যা স্বাভাবিক', p.normal],
@@ -369,7 +375,7 @@ const productPage = (p) => {
   const faq = [
     ...p.faq,
     ...(p.lab ? [[`${p.name} কি ল্যাবে পরীক্ষা করা?`, 'হ্যাঁ, যশোর বিজ্ঞান ও প্রযুক্তি বিশ্ববিদ্যালয়ের (JUST) ল্যাবে পরীক্ষিত।']] : []),
-    [`যশোরে ${p.name} কোথায় পাব?`, `যশোর সদরের জামরুলতলার দোকান NOORIYAH-এ। ${site.phone} নম্বরে কল বা WhatsApp করলে সারা দেশে ক্যাশ অন ডেলিভারিতে পাঠাই।`],
+    [`${p.cat === 'gur' ? '' : 'যশোরে '}${p.name} কোথায় পাব?`, `যশোর সদরের জামরুলতলার দোকান NOORIYAH-এ। ${site.phone} নম্বরে কল বা WhatsApp করলে সারা দেশে ক্যাশ অন ডেলিভারিতে পাঠাই।`],
     RETURN_QA,
   ];
   const tail = p.lab ? 'JUST ল্যাবে পরীক্ষিত' : sizes.length > 1 || /গ্রাম|লিটার|কেজি/.test(sizes[0]) ? sizes.join(', ') : p.en;
@@ -520,7 +526,7 @@ const about = page({
   <table>
     <thead><tr><th scope="col">পণ্য</th><th scope="col">কীভাবে</th></tr></thead>
     <tbody>
-      <tr><th scope="row">খেজুরের গুড়</th><td>যশোরের রস। ২০২৬ সালের শীত থেকে নিজেরাই বানাই: সংগ্রহ, জ্বাল আর প্যাকিং আমাদের তদারকিতে।</td></tr>
+      <tr><th scope="row">খেজুরের গুড়</th><td>খেজুর গাছের রস। ২০২৬ সালের শীত থেকে নিজেরাই বানাই: সংগ্রহ, জ্বাল আর প্যাকিং আমাদের তদারকিতে।</td></tr>
       <tr><th scope="row">সরিষার তেল</th><td>১০০% দেশি সরিষা, কাঠের ঘানিতে ভাঙানো, শুধু প্রথম চাপ।</td></tr>
       <tr><th scope="row">হলুদ গুঁড়া</th><td>বাছাই করা হলুদ কিনে নিজেরা পরিষ্কার, গুঁড়া আর প্যাক করি।</td></tr>
       <tr><th scope="row">মরিচের গুঁড়া</th><td>আগে বোটা ছাড়ানো, তারপর গুঁড়া।</td></tr>

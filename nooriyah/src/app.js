@@ -214,7 +214,8 @@
     const fit = () => { row.toggleAttribute('data-still', room() < 8); paint(); };
     const held = (on) => {
       row.toggleAttribute('data-held', on);
-      hold.setAttribute('aria-label', on ? t('পণ্য সরানো চালু করুন', 'Play products') : t('পণ্য সরানো থামান', 'Pause products'));
+      const says = rail.classList.contains('says');
+      hold.setAttribute('aria-label', on ? t(`${says ? 'রিভিউ' : 'পণ্য'} সরানো চালু করুন`, `Play ${says ? 'reviews' : 'products'}`) : t(`${says ? 'রিভিউ' : 'পণ্য'} সরানো থামান`, `Pause ${says ? 'reviews' : 'products'}`));
     };
     const wake = (ms) => { clearTimeout(rest); rest = setTimeout(() => { busy = false; }, ms); };
     const stop = () => { clearTimeout(rest); busy = true; };
@@ -238,7 +239,7 @@
       if (seen) $$('img[loading="lazy"]', rail).forEach((i) => { i.loading = 'eager'; });
     }, { threshold: 0.5 }).observe(rail);
     // সব সারি একসাথে না নড়ে একটু আগে-পরে নড়ে
-    setTimeout(() => setInterval(() => { if (seen && !busy && !document.hidden && !row.hasAttribute('data-held') && !$('dialog[open]')) turn(1); }, 3200), k * 700);
+    setTimeout(() => setInterval(() => { if (seen && !busy && !document.hidden && !row.hasAttribute('data-held') && !$('dialog[open]')) turn(1); }, Number(row.dataset.row) || 3200), k * 700);
   });
   // @end
 

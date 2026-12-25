@@ -18,7 +18,7 @@ add_action( 'woocommerce_product_data_panels', function () {
 		return $v ? 'খালি রাখলে দেখায়: ' . $v : 'খালি রাখলে এই ঘরটা পেজে দেখাবে না।';
 	};
 	echo '<div id="nr_product" class="panel woocommerce_options_panel hidden"><div class="options_group">';
-	woocommerce_wp_text_input( [ 'id' => '_nooriyah_family', 'label' => 'একই পণ্যের নাম', 'placeholder' => ! empty( $k['size'] ) ? $text['name'] : '', 'description' => 'এক পণ্যের কয়েক সাইজ যদি আলাদা আলাদা পণ্য হিসেবে থাকে, সবগুলোতে হুবহু একই নাম দিন। তখন দোকানে এক কার্ডে দেখাবে।' ] );
+	woocommerce_wp_text_input( [ 'id' => '_nooriyah_family', 'label' => 'একই পণ্যের নাম', 'placeholder' => ! empty( $k['size'] ) ? $text['name'] : '', 'description' => 'এক পণ্যের কয়েক সাইজ যদি আলাদা আলাদা পণ্য হিসেবে থাকে, সবগুলোতে হুবহু একই নাম দিন। দোকানে আলাদা কার্ডই থাকে, আর পণ্যের পেজে এক সাইজ থেকে আরেক সাইজে যাওয়া যায়।' ] );
 	woocommerce_wp_text_input( [ 'id' => '_nooriyah_size', 'label' => 'সাইজ', 'placeholder' => $k['size'] ?? '৫০০ গ্রাম', 'description' => 'শুধু Simple product-এর জন্য।' ] );
 	woocommerce_wp_select( [ 'id' => '_nooriyah_lab', 'label' => 'ল্যাবে পরীক্ষিত', 'options' => [ '' => empty( $text['lab'] ) ? 'না' : 'হ্যাঁ (আগে থেকে)', 'yes' => 'হ্যাঁ, রিপোর্ট আছে', 'no' => 'না' ], 'description' => 'শুধু রিপোর্ট হাতে থাকলে "হ্যাঁ" দিন।' ] );
 	echo '</div>';
@@ -90,6 +90,7 @@ add_action( 'admin_post_nooriyah', function () {
 	} elseif ( 'left' === $do ) {
 		delete_option( 'nooriyah_english_left' );
 	}
+	nr_cache_stale();
 	wp_safe_redirect( admin_url( 'themes.php?page=nooriyah&done=' . $do ) );
 	exit;
 } );
@@ -109,7 +110,7 @@ function nr_check_home() {
 	foreach ( wp_remote_retrieve_cookies( $r ) as $c ) {
 		$names[] = $c->name;
 	}
-	return [ 'time' => microtime( true ) - $t, 'code' => wp_remote_retrieve_response_code( $r ), 'cookies' => $names, 'cache' => (string) wp_remote_retrieve_header( $r, 'cache-control' ), 'kb' => strlen( wp_remote_retrieve_body( $r ) ) / 1024 ];
+	return [ 'time' => microtime( true ) - $t, 'code' => wp_remote_retrieve_response_code( $r ), 'cookies' => $names, 'cache' => (string) wp_remote_retrieve_header( $r, 'cache-control' ), 'ready' => (bool) wp_remote_retrieve_header( $r, 'x-nooriyah' ), 'kb' => strlen( wp_remote_retrieve_body( $r ) ) / 1024 ];
 }
 
 /** চালু প্লাগইনের মধ্যে কে session_start() ডাকে। শুধু পড়ে, কিছু বদলায় না। */
@@ -194,7 +195,7 @@ function nr_setup_page() {
 	$none  = array_filter( nr_items(), function ( $i ) {
 		return ! $i['cat'];
 	} );
-	$row( 'yes', 'পণ্য', 'WooCommerce-এর ' . nr_bn( count( $c['map'] ) ) . 'টা পণ্য দোকানে ' . nr_bn( $cards ) . 'টা কার্ডে দেখাচ্ছে (একই পণ্যের আলাদা সাইজ এক কার্ডে)। দাম বা স্টক বদলাতে ' . $link( 'edit.php?post_type=product', 'Products' ) . '।' );
+	$row( 'yes', 'পণ্য', 'WooCommerce-এর ' . nr_bn( count( $c['map'] ) ) . 'টা পণ্য দোকানে ' . nr_bn( $cards ) . 'টা কার্ডে দেখাচ্ছে। দাম বা স্টক বদলাতে ' . $link( 'edit.php?post_type=product', 'Products' ) . '।' );
 	if ( $none ) {
 		$row( 'info', 'তাক ছাড়া পণ্য', esc_html( implode( ', ', array_slice( wp_list_pluck( $none, 'name' ), 0, 8 ) ) ) . '। এগুলোতে একটা category দিন, না দিলে দোকানের শেষে "অন্যান্য"-তে থাকে।' );
 	}
@@ -231,7 +232,15 @@ function nr_setup_page() {
 	}
 
 	$h = nr_check_home();
-	if ( isset( $h['error'] ) ) {
+	if ( nr_page_cache() && ! isset( $h['error'] ) && ! $h['ready'] ) {
+		$first = $h['time'];
+		$h     = nr_check_home(); // প্রথমবারে বানিয়ে জমা রাখে, দ্বিতীয়বারে জমানোটাই আসার কথা
+	}
+	if ( ! empty( $h['ready'] ) ) {
+		$row( 'yes', 'তাড়াতাড়ি পেজ', 'চালু। ' . nr_bn( count( glob( nr_cache_dir() . '/*.html' ) ?: [] ) ) . 'টা পেজ তৈরি করে রাখা আছে। হোম দিতে সার্ভারের লাগল ' . nr_bn( round( $h['time'], 2 ) ) . ' সেকেন্ড' . ( isset( $first ) ? ', তৈরি না থাকলে লাগত ' . nr_bn( round( $first, 2 ) ) . ' সেকেন্ড' : '' ) . '। দাম বা স্টক বদলালে নিজে থেকেই নতুন হয়।' );
+	} elseif ( nr_page_cache() && ! isset( $h['error'] ) ) {
+		$row( 'todo', 'তাড়াতাড়ি পেজ', time() - (int) get_option( 'nooriyah_cache_note' ) < DAY_IN_SECONDS ? 'PixelYourSite-এর Facebook সেটিং-এ "Use Ajax when API is enabled" চালু করুন। বন্ধ থাকলে জমানো পেজে বিজ্ঞাপনের হিসাব ভুল হতো, তাই থিম পেজ জমা রাখছে না।' : 'পেজ জমা রাখা যাচ্ছে না। <code>' . esc_html( nr_cache_dir() ) . '</code> ফোল্ডারে লেখার অনুমতি আছে কি না হোস্টিং থেকে দেখুন।' );
+	} elseif ( isset( $h['error'] ) ) {
 		$row( 'info', 'পেজ cache', 'সার্ভার নিজের হোম খুলতে পারেনি, তাই দেখা গেল না: ' . esc_html( $h['error'] ) );
 	} else {
 		$session = in_array( 'PHPSESSID', $h['cookies'], true );

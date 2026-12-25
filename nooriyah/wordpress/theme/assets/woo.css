@@ -155,6 +155,7 @@ form.checkout { display: grid; gap: var(--space-lg); margin: 0; padding: 0; back
 
 /* লেখা, ব্লগ */
 .text img, .built img { border-radius: var(--radius-card); }
+.builder-note { margin-block: var(--space-md); padding: var(--space-md); background: var(--color-lime); color: var(--color-ink); border-radius: var(--radius-card); }
 .text :is(h1, h3, h4) { margin-block: var(--space-lg) var(--space-xs); }
 .text table { margin-block: var(--space-md); }
 .text .alignwide, .text .alignfull { max-width: none; }
@@ -222,6 +223,48 @@ form.checkout { display: grid; gap: var(--space-lg); margin: 0; padding: 0; back
 .nr-one .woocommerce-terms-and-conditions-wrapper:has(#terms) { order: 0; }
 .nr-wa-order { display: none; }
 .nr-one .nr-wa-order { display: flex; width: 100%; min-height: 52px; font-size: 1.125rem; }
+.nr-coupon-open { display: none; }
+.orderbar { transition: transform var(--dur-short) var(--ease-out); }
+.orderbar.away { transform: translateY(110%); visibility: hidden; }
+.orderbar p { display: grid; margin: 0; line-height: 1.2; }
+.orderbar b { font-size: 1.375rem; font-weight: 800; }
+.orderbar .btn { min-height: 52px; font-size: 1.125rem; }
+html:not(.js) .orderbar { display: none; }
+
+/* ফোনে অর্ডার: পণ্য ছোট, কুপন ভাঁজ করা, নাম-ঠিকানা আর ডেলিভারি আগে। কম্পিউটারে আগের মতোই। */
+@media (max-width: 59.99rem) {
+  .nr-one .page-head { padding-block: var(--space-md) var(--space-xs); }
+  .nr-one .page-head h1 { font-size: 1.5rem; }
+  .nr-one form.checkout { gap: var(--space-md); }
+  .nr-one .nr-line { grid-template-columns: 60px minmax(0, 1fr) auto; grid-template-areas: "pic name drop" "pic qty sum"; gap: 0 var(--space-sm); padding-block: var(--space-xs); }
+  .nr-one .nr-line .pic { width: 60px; height: 78px; }
+  .nr-one .nr-line-name { align-self: center; font-size: 1rem; }
+  .nr-one .nr-line-sum { align-self: center; padding-inline-end: var(--space-xs); font-size: 1.125rem; }
+  .nr-one .nr-line .remove { width: 44px; height: 44px; font-size: 1.5rem; }
+  .js .nr-one .nr-coupon-open { display: block; min-height: 44px; margin-inline-start: auto; padding: 0; border: 0; background: transparent; color: var(--color-brand); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .js .nr-one .nr-coupon-open[aria-expanded="true"], .js .nr-one .nr-coupon-open[aria-expanded="false"] + .nr-coupon { display: none; }
+  .nr-one #customer_details h3 { margin-block-end: var(--space-xs); }
+  .nr-one .form-row { margin-block-end: var(--space-sm); }
+  .nr-one #order_review { padding-block: var(--space-md); }
+  .nr-one #order_review#order_review::before { content: none; }
+  .nr-one #order_review table { border: 0; }
+  .nr-one #order_review tfoot { display: flex; flex-direction: column; }
+  .nr-one #order_review tfoot tr { padding-block: var(--space-2xs); border: 0; }
+  .nr-one #order_review tr.woocommerce-shipping-totals { order: -1; padding-block-end: var(--space-xs); }
+  .nr-one #order_review tr.woocommerce-shipping-totals th { font-size: 1.25rem; font-weight: 800; }
+  .nr-one #order_review tr.order-total { padding-block-start: var(--space-xs); border-block-start: 1px solid var(--color-rule); }
+  .nr-one #order_review .order-total :is(th, td) { font-size: 1.1875rem; font-weight: 800; }
+  .nr-one .woocommerce-shipping-methods { gap: 0; background: var(--color-paper); border: 2px solid var(--color-field-edge); border-radius: var(--radius-card); overflow: clip; }
+  .nr-one .woocommerce-shipping-methods li + li { border-block-start: 1px solid var(--color-rule); }
+  .nr-one .woocommerce-shipping-methods label { min-height: 48px; border: 0; border-radius: 0; background: transparent; }
+  .nr-one .woocommerce-shipping-methods input[type="radio"] { inset-block-start: 14px; }
+  .nr-one .woocommerce-shipping-methods input:checked + label { background: var(--color-lime-soft); box-shadow: none; }
+  .nr-one .woocommerce-checkout-payment { margin-block-start: var(--space-xs); }
+  .nr-one .payment_methods { margin-block-end: var(--space-sm); }
+  .nr-one .payment_methods li { padding: var(--space-xs) var(--space-sm); }
+  .nr-one .payment_box { margin: 0; }
+  .nr-one .nr-wa-order { min-height: 48px; border-color: transparent; background: transparent; font-size: 1.0625rem; }
+}
 
 /* প্রি-অর্ডার */
 .badge-brand { background: var(--color-brand); color: var(--color-white); }

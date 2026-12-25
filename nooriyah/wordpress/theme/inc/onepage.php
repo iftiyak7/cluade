@@ -24,7 +24,7 @@ function nr_ordering() {
 
 add_action( 'template_redirect', function () {
 	// ব্যাগের পেজে পরিমাণ বদলালে WooCommerce-এর script পেছন থেকে পেজটা আনে, তখন অন্য পেজে পাঠালে ব্যাগ ফাঁকা দেখাত
-	if ( ! nr_one_page() || ! WC()->cart || is_customize_preview() || 'xmlhttprequest' === strtolower( $_SERVER['HTTP_X_REQUESTED_WITH'] ?? '' ) || isset( $_GET['elementor-preview'] ) ) { // phpcs:ignore
+	if ( ! nr_one_page() || ! WC()->cart || is_customize_preview() || 'xmlhttprequest' === strtolower( $_SERVER['HTTP_X_REQUESTED_WITH'] ?? '' ) || nr_in_builder() ) {
 		return;
 	}
 	$empty = WC()->cart->is_empty();
@@ -83,7 +83,8 @@ add_action( 'woocommerce_checkout_before_customer_details', function () {
 	}
 	echo '<section class="nr-order"><h2 class="visually-hidden">' . nr_t( 'আপনার পণ্য', 'Your items' ) . '</h2>' . nr_order_lines() . '<div class="nr-sent" hidden></div>'; // phpcs:ignore
 	if ( wc_coupons_enabled() ) {
-		echo '<div class="nr-coupon"><input type="text" class="input-text" autocomplete="off" autocapitalize="characters" aria-label="' . nr_t( 'কুপন কোড', 'Coupon code' ) . '" placeholder="' . nr_t( 'কুপন কোড', 'Coupon code' ) . '"><button type="button" class="button" data-coupon>' . nr_t( 'কুপন দিন', 'Apply' ) . '</button></div><div class="nr-coupon-said" role="status"></div>'; // phpcs:ignore
+		// ফোনে কুপনের ঘরটা চাইলে তবেই খোলে, যাতে নাম-ঠিকানা আগে চোখে পড়ে
+		echo '<button type="button" class="nr-coupon-open" data-coupon-open aria-expanded="false">' . nr_t( 'কুপন কোড আছে?', 'Have a coupon?' ) . '</button><div class="nr-coupon"><input type="text" class="input-text" autocomplete="off" autocapitalize="characters" aria-label="' . nr_t( 'কুপন কোড', 'Coupon code' ) . '" placeholder="' . nr_t( 'কুপন কোড', 'Coupon code' ) . '"><button type="button" class="button" data-coupon>' . nr_t( 'কুপন দিন', 'Apply' ) . '</button></div><div class="nr-coupon-said" role="status"></div>'; // phpcs:ignore
 	}
 	echo '</section>';
 }, 5 );
@@ -141,9 +142,14 @@ add_filter( 'woocommerce_update_order_review_fragments', function ( $f ) {
 	if ( nr_one_page() ) {
 		$f['.nr-lines']     = nr_order_lines( ...apply_filters( 'nr_changed', [ '', false ] ) );
 		$f['span.nr-count'] = nr_count_html();
+		$f['b.nr-sum']      = nr_order_sum();
 	}
 	return $f;
 } );
+/** ফোনের নিচের বারে মোট দাম। */
+function nr_order_sum() {
+	return '<b class="nr-sum">' . wp_kses_post( WC()->cart->get_total() ) . '</b>';
+}
 // পরিমাণ বদলে সাথে সাথে অর্ডার চাপলে, বা script ছাড়া, পর্দায় যা লেখা সেটাই অর্ডার হয়
 add_action( 'woocommerce_before_checkout_process', function () {
 	if ( nr_one_page() && ! empty( $_POST['nr_qty'] ) ) { // phpcs:ignore

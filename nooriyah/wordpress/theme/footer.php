@@ -6,7 +6,7 @@ $nr_bar = nr_buybar_item();
 <?php if ( ! $nr_bar && ! ( function_exists( 'is_cart' ) && ( is_cart() || is_checkout() ) ) ) : ?>
 <section class="order container" aria-labelledby="order-h">
 	<div class="order-in">
-		<?php echo nr_img( 'hero-900', '', 'loading="lazy"' ); // phpcs:ignore ?>
+		<picture><source media="(min-width: 60rem)" srcset="<?php echo esc_url( NR_URI . '/assets/img/order-wide.webp' ); ?>"><?php echo nr_img( 'order-phone', '', 'loading="lazy"' ); // phpcs:ignore ?></picture>
 		<div class="order-copy">
 			<h2 id="order-h">ফোনেই অর্ডার করতে চান?</h2>
 			<p>কল ধরি <?php echo esc_html( nr_opt( 'hours' ) ); ?>। WhatsApp-এ যেকোনো সময় লিখে রাখুন।</p>
@@ -17,35 +17,71 @@ $nr_bar = nr_buybar_item();
 		</div>
 	</div>
 </section>
-<?php endif; ?>
-<footer class="foot">
+<?php
+endif;
+// ফুটার দুই ভাষার পেজেই English-এ। দোকানদারের নিজের লেখা অভিধানে না থাকলে যেমন আছে তেমনই দেখায়।
+$nr_col = function ( $title, $links, $class = '' ) {
+	if ( ! $links ) {
+		return '';
+	}
+	$html = '';
+	foreach ( $links as $l ) {
+		$html .= '<li><a href="' . esc_url( $l[0] ) . '"' . ( empty( $l[2] ) ? '' : ' aria-current="page"' ) . '>' . esc_html( nr_english( $l[1] ) ) . '</a></li>';
+	}
+	return '<nav class="foot-col' . $class . '" aria-label="' . esc_attr( $title ) . '"><h2>' . esc_html( $title ) . "</h2><ul>$html</ul></nav>";
+};
+$nr_shop = [];
+if ( function_exists( 'nr_cats' ) ) {
+	foreach ( nr_cats() as $c ) {
+		$nr_shop[] = [ $c['url'], $c['name'] ];
+	}
+	$nr_shop[] = [ nr_shop_url(), 'All products' ];
+}
+$nr_info = nr_menu_links( 'footer', [ 'about', 'contact', 'terms', 'privacy' ] );
+$nr_seen = array_map( 'untrailingslashit', array_column( $nr_info, 0 ) );
+$nr_help = array_filter( array_merge( nr_links( [ 'verify', 'returns' ] ), function_exists( 'nr_cart_url' ) ? [ [ nr_cart_url(), 'Your cart' ] ] : [] ), function ( $l ) use ( $nr_seen ) {
+	return ! in_array( untrailingslashit( $l[0] ), $nr_seen, true );
+} );
+$nr_help[] = [ nr_wa( 'আসসালামু আলাইকুম, একটা কথা জানতে চাই।' ), 'Ask on WhatsApp' ];
+?>
+<footer class="foot" lang="en">
 	<div class="container">
 		<div class="foot-in">
-			<div>
+			<div class="foot-brand">
 				<?php echo nr_img( 'logo-white', 'NOORIYAH', 'loading="lazy"' ); // phpcs:ignore ?>
-				<address><?php echo esc_html( nr_opt( 'address' ) ); ?><br>ফোন ও WhatsApp: <?php echo esc_html( nr_opt( 'phone' ) ); ?><br><?php echo esc_html( nr_opt( 'email' ) ); ?></address>
-			</div>
-			<?php if ( function_exists( 'nr_cats' ) ) : ?>
-			<nav aria-label="পণ্যের তাক"><ul class="two"><?php foreach ( nr_cats() as $c ) { echo '<li><a href="' . esc_url( $c['url'] ) . '">' . esc_html( $c['name'] ) . '</a></li>'; } ?></ul></nav>
-			<?php endif; ?>
-			<nav aria-label="দোকানের নিয়ম"><ul><?php echo nr_menu( 'footer', nr_page( 'returns' ) ? [ 'returns', 'terms', 'privacy', 'contact' ] : [ 'shop', 'terms', 'privacy', 'contact' ] ); // phpcs:ignore ?></ul></nav>
-			<nav aria-label="সোশ্যাল মিডিয়া"><ul>
-				<?php
-				foreach ( [ 'facebook' => 'Facebook', 'instagram' => 'Instagram', 'tiktok' => 'TikTok', 'map' => 'ম্যাপে দোকান' ] as $k => $name ) {
-					if ( nr_opt( $k ) ) {
-						echo '<li><a href="' . esc_url( nr_opt( $k ) ) . '">' . esc_html( $name ) . '</a></li>';
+				<p>Honey, ghani mustard oil, gur, spices and nuts. Open the parcel at your door and check it first.</p>
+				<ul class="leaves">
+					<?php
+					foreach ( [ 'facebook' => 'Facebook', 'instagram' => 'Instagram' ] as $k => $name ) {
+						if ( nr_opt( $k ) ) {
+							echo '<li><a href="' . esc_url( nr_opt( $k ) ) . '" aria-label="NOORIYAH on ' . esc_attr( $name ) . '">' . nr_icon( $k ) . '</a></li>'; // phpcs:ignore
+						}
 					}
-				}
-				?>
-			</ul></nav>
+					?>
+					<li><a href="<?php echo esc_url( nr_wa( 'আসসালামু আলাইকুম, একটা কথা জানতে চাই।' ) ); ?>" aria-label="NOORIYAH on WhatsApp"><?php echo nr_known( 'wa' ); // phpcs:ignore ?></a></li>
+				</ul>
+			</div>
+			<?php echo $nr_col( 'Shop by', $nr_shop, ' two' ) . $nr_col( 'Information', $nr_info ) . $nr_col( 'Help', $nr_help ); // phpcs:ignore ?>
 		</div>
-		<small>© <?php echo esc_html( nr_digits( wp_date( 'Y' ) ) ); ?> নুরিয়াহ, যশোর। আমরা কখনো পিন বা ওটিপি চাই না।</small>
+		<address>
+			<?php
+			$nr_place = nr_icon( 'pin' ) . '<span>' . esc_html( nr_english( nr_opt( 'address' ) ) ) . '</span>';
+			echo nr_opt( 'map' ) ? '<a href="' . esc_url( nr_opt( 'map' ) ) . "\">$nr_place</a>" : "<div>$nr_place</div>"; // phpcs:ignore
+			?>
+			<a href="<?php echo esc_url( nr_tel() ); ?>"><?php echo nr_icon( 'phone' ); // phpcs:ignore ?><span><?php echo esc_html( nr_opt( 'phone' ) ); ?></span></a>
+			<?php if ( nr_opt( 'email' ) ) : ?>
+			<a href="mailto:<?php echo esc_attr( nr_opt( 'email' ) ); ?>"><?php echo nr_icon( 'mail' ); // phpcs:ignore ?><span><?php echo esc_html( nr_opt( 'email' ) ); ?></span></a>
+			<?php endif; ?>
+		</address>
+		<small>© <?php echo esc_html( wp_date( 'Y' ) ); ?> NOORIYAH. All rights reserved.</small>
 	</div>
 </footer>
 <?php if ( $nr_bar ) : ?>
 <div class="buybar"><p data-bb><?php echo nr_price( $nr_bar['sizes'][ $nr_bar['at'] ] ); // phpcs:ignore ?></p><button class="btn btn-main" type="submit" form="nr-buy" data-buy-now<?php echo 'simple' === $nr_bar['type'] ? ' name="add-to-cart" value="' . (int) $nr_bar['sizes'][ $nr_bar['at'] ]['id'] . '"' : ''; ?>><?php echo isset( $nr_bar['sizes'][ $nr_bar['at'] ]['pre'] ) ? 'প্রি-অর্ডার করুন' : 'ব্যাগে রাখুন'; ?></button></div>
+<?php elseif ( function_exists( 'nr_ordering' ) && nr_ordering() ) : ?>
+<div class="buybar orderbar"><p><small>মোট</small><?php echo nr_order_sum(); // phpcs:ignore ?></p><button class="btn btn-main" type="button" data-order>অর্ডার করুন</button></div>
 <?php else : ?>
-<nav class="thumbbar" aria-label="দ্রুত মেনু">
+<nav class="thumbbar"aria-label="দ্রুত মেনু">
 	<a href="<?php echo esc_url( home_url( '/' ) ); ?>"<?php echo is_front_page() ? ' aria-current="page"' : ''; ?>><?php echo nr_icon( 'home' ); // phpcs:ignore ?>হোম</a>
 	<a href="<?php echo esc_url( nr_shop_url() ); ?>"<?php echo function_exists( 'is_woocommerce' ) && is_woocommerce() ? ' aria-current="page"' : ''; ?>><?php echo nr_icon( 'shelf' ); // phpcs:ignore ?>দোকান</a>
 	<a href="<?php echo esc_url( nr_cart_url() ); ?>"<?php echo function_exists( 'is_cart' ) && ( is_cart() || is_checkout() ) ? ' aria-current="page"' : ''; ?> data-bag-link><?php echo nr_icon( 'bag' ); // phpcs:ignore ?>ব্যাগ<span class="count nr-count" data-n="0">০</span></a>

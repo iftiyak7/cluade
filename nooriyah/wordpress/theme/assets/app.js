@@ -324,6 +324,30 @@
         const li = e.target.closest('.nr-line');
         if (li && e.target.matches('.quantity input')) { keep(`nr_qty[${li.dataset.key}]`, e.target.value); send(450); }
       });
+      // ফোনে নিচের বার: মোট আর "অর্ডার করুন" সবসময় হাতের কাছে। আসল বোতামটাই চাপে, তাই পেমেন্ট আর Pixel আগের মতোই চলে
+      const bar = $('.orderbar');
+      if (bar) {
+        const go = $('[data-order]', bar);
+        const near = new IntersectionObserver((seen) => bar.classList.toggle('away', seen[seen.length - 1].isIntersecting));
+        const watch = () => {
+          const b = $('#place_order');
+          near.disconnect();
+          if (b) { near.observe(b); go.textContent = b.textContent.trim() || b.value; }
+        };
+        watch();
+        body.on('updated_checkout payment_method_selected', watch);
+        go.addEventListener('click', () => {
+          const empty = $$('#customer_details .validate-required :is(input, textarea, select)').find((i) => i.offsetParent && !i.value.trim());
+          if (!empty) { $('#place_order')?.click(); return; }
+          // ভুলের তালিকা দেখানোর বদলে সোজা খালি ঘরটায় নিয়ে যাওয়া
+          const row = empty.closest('.form-row');
+          const name = $('label', row)?.firstChild.textContent.trim() || '';
+          row.classList.add('woocommerce-invalid');
+          row.scrollIntoView({ block: 'center' });
+          empty.focus({ preventScroll: true });
+          say(t(`${name} লিখুন`, `Please fill in: ${name}`));
+        });
+      }
       const coupon = async () => {
         const i = $('.nr-coupon input', box); const b = $('[data-coupon]', box); const said = $('.nr-coupon-said', box);
         const code = i.value.trim();
@@ -346,6 +370,8 @@
         const back = e.target.closest('[data-back]');
         if (back) { held(`nr_qty[${back.dataset.back}]`)?.remove(); keep('nr_back', back.dataset.back); back.disabled = true; send(0); }
         if (e.target.closest('[data-coupon]')) coupon();
+        const open = e.target.closest('[data-coupon-open]');
+        if (open) { open.setAttribute('aria-expanded', 'true'); $('.nr-coupon input', box).focus(); }
       });
       body.on('updated_checkout', () => {
         if (!later) sent.replaceChildren();

@@ -42,7 +42,7 @@ add_action( 'wp_head', function () {
 
 /** পুরোনো হোম পেজ Elementor-এ বানানো থাকলেও নতুন হোমে তার ফাইল লাগে না। পপ-আপ থাকলে হাত দিই না। */
 function nr_drop_builder() {
-	if ( ! is_front_page() || isset( $_GET['elementor-preview'] ) || nr_has_popup() ) {
+	if ( ! nr_own_home() || nr_has_popup() ) {
 		return;
 	}
 	foreach ( [ wp_styles(), wp_scripts() ] as $all ) {
@@ -64,6 +64,33 @@ function nr_has_popup() {
 	}
 	return (bool) $has;
 }
+
+/**
+ * প্লাগইনের স্ক্রিপ্টগুলো পেজের উপরে থাকলে ফোনে সব নামা পর্যন্ত পর্দা সাদা থাকে, তাই এগুলো পেজের শেষে।
+ * Pixel এমনিতেই পেজ তৈরি হওয়ার পরে চলে, তাই হিসাব একই থাকে। ব্যাগ, চেকআউট আর অ্যাকাউন্টে হাত দিই না।
+ */
+add_action( 'wp_head', function () {
+	if ( ! nr_opt( 'late_js' ) || nr_needs_woo_js() || nr_in_builder() || is_customize_preview() ) {
+		return;
+	}
+	// সাইজের বোতাম থিমেই আছে, শুধু কয়েক গুণের পণ্যের পেজে প্লাগইনটার কাজ থাকতে পারে
+	if ( ! function_exists( 'is_product' ) || ! is_product() ) {
+		wp_dequeue_script( 'woo-variation-swatches' );
+		wp_dequeue_style( 'woo-variation-swatches' );
+	}
+	$all  = wp_scripts();
+	$next = $all->queue;
+	$seen = [ 'nooriyah' => 1 ];
+	while ( $next ) {
+		$h = array_pop( $next );
+		if ( isset( $seen[ $h ] ) || ! isset( $all->registered[ $h ] ) ) {
+			continue;
+		}
+		$seen[ $h ] = 1;
+		$next       = array_merge( $next, $all->registered[ $h ]->deps );
+		$all->add_data( $h, 'group', 1 );
+	}
+}, 7 );
 
 /** লিংকে আঙুল বা মাউস গেলেই পরের পেজ আগেভাগে আনা (Chrome, Android)। ব্যাগ আর চেকআউট বাদ। */
 add_filter( 'wp_speculation_rules_configuration', function ( $c ) {
