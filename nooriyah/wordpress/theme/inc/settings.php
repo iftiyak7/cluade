@@ -35,7 +35,9 @@ function nr_opt( $key ) {
 }
 
 add_action( 'customize_register', function ( $c ) {
-	$c->add_panel( 'nr', [ 'title' => 'NOORIYAH', 'priority' => 1, 'description' => 'দোকানের ফোন, হোমের স্লাইড, ছোট ব্যানার আর রিভিউ। পণ্যের দাম ও স্টক বদলাতে Products-এ যান।' ] );
+	// হোম Elementor-এ আনা হয়ে থাকলে স্লাইড, ব্যানার আর রিভিউ সেখানেই বদলায়, এখানে ঘরগুলো রাখলে ভুল জায়গায় বদলানো হতো
+	$built = function_exists( 'nr_built_home' ) && nr_built_home();
+	$c->add_panel( 'nr', [ 'title' => 'NOORIYAH', 'priority' => 1, 'description' => $built ? 'দোকানের ফোন, ঠিকানা আর নিয়ম। হোমের স্লাইড, ব্যানার আর রিভিউ এখন <a href="' . esc_url( nr_edit_home_url() ) . '">Elementor-এ</a> বদলান। পণ্যের দাম ও স্টক বদলাতে Products-এ যান।' : 'দোকানের ফোন, হোমের স্লাইড, ছোট ব্যানার আর রিভিউ। পণ্যের দাম ও স্টক বদলাতে Products-এ যান।' ] );
 	$add = function ( $section, $key, $label, $type = 'text', $note = '' ) use ( $c ) {
 		$clean = [ 'text' => 'sanitize_text_field', 'textarea' => 'sanitize_textarea_field', 'url' => 'esc_url_raw', 'email' => 'sanitize_email', 'image' => 'absint', 'product' => 'absint', 'number' => 'absint', 'checkbox' => 'wp_validate_boolean' ];
 		$c->add_setting( "nr_$key", [ 'default' => nr_defaults()[ $key ], 'sanitize_callback' => $clean[ $type ] ] );
@@ -63,10 +65,15 @@ add_action( 'customize_register', function ( $c ) {
 	$add( 'nr_shop', 'side_bag', 'ব্যাগ পাশ থেকে খুলবে', 'checkbox', 'ব্যাগে চাপলে পেজ না বদলে ডান পাশে ব্যাগটা খোলে। বন্ধ করলে সোজা ব্যাগের পেজে যায়।' );
 	$add( 'nr_shop', 'side_open', 'কিছু রাখলে ব্যাগ নিজেই খুলবে', 'checkbox', 'টিক তুলে দিলে শুধু ব্যাগে চাপলে খোলে, আর পণ্যের ছবি উড়ে বয়ামে পড়ে।' );
 	$add( 'nr_shop', 'simple_checkout', 'চেকআউটে শুধু নাম, মোবাইল আর ঠিকানা', 'checkbox', 'Checkout Field Editor প্লাগইনে নিজের বানানো ঘরগুলো দেখাতে চাইলে এই টিক তুলে দিন।' );
-	$add( 'nr_shop', 'page_home', 'হোমে নিজের বানানো পেজ দেখান', 'checkbox', 'টিক না থাকলে থিমের নতুন হোম দেখায়। টিক দিলে Settings > Reading-এ বাছা পেজটা দেখায়, যেটা Elementor দিয়ে বদলানো যায়।' );
+	if ( ! $built ) {
+		$add( 'nr_shop', 'page_home', 'হোমে নিজের বানানো পেজ দেখান', 'checkbox', 'টিক না থাকলে থিমের নতুন হোম দেখায়। টিক দিলে Settings > Reading-এ বাছা আপনার পুরোনো পেজটা দেখায়। নতুন হোমটাই Elementor-এ বদলাতে চাইলে Appearance > NOORIYAH সেটআপ-এ যান।' );
+	}
 	$add( 'nr_shop', 'page_cache', 'তৈরি পেজ জমা রেখে তাড়াতাড়ি দেখানো', 'checkbox', 'ব্যাগ খালি থাকলে ক্রেতা জমানো পেজ পান। দাম, স্টক বা লেখা বদলালে নিজে থেকেই নতুন হয়। আলাদা cache প্লাগইন চালু থাকলে এটা এমনিই বন্ধ থাকে।' );
 	$add( 'nr_shop', 'late_js', 'প্লাগইনের স্ক্রিপ্ট পেজ আঁকার পরে', 'checkbox', 'ফোনে পেজ আগে দেখা যায়। কোনো প্লাগইন ঠিকমতো না চললে এই টিক তুলে দেখুন।' );
 	$add( 'nr_shop', 'english', 'English ভার্সন চালু', 'checkbox', 'উপরে বাংলা / English বদলানোর লিংক থাকে। বন্ধ করলে /en/ পেজগুলো আর খোলে না।' );
+	if ( $built ) {
+		return;
+	}
 
 	for ( $i = 1; $i <= 6; $i++ ) {
 		$c->add_section( "nr_slide$i", [ 'title' => 'স্লাইড ' . nr_digits( $i ), 'panel' => 'nr', 'description' => 'শিরোনাম খালি রাখলে এই স্লাইড দেখাবে না।' ] );
@@ -99,7 +106,8 @@ function nr_product_choices() {
 	if ( function_exists( 'nr_catalog' ) ) {
 		foreach ( nr_catalog()['items'] as $item ) {
 			foreach ( $item['one'] ? [ $item['sizes'][0] ] : $item['sizes'] as $s ) {
-				$out[ $s['page'] ] = $item['name'] . ( $item['one'] ? '' : ', ' . $s['label'] );
+				// এক পেজে কয়েক সাইজ থাকলে শুধু নাম, নইলে শেষ সাইজটার নাম দেখিয়ে ভুল বোঝাত
+				$out[ $s['page'] ] = $item['name'] . ( $item['one'] || isset( $out[ $s['page'] ] ) || '' === $s['label'] ? '' : ', ' . $s['label'] );
 			}
 		}
 	}

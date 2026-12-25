@@ -6,8 +6,13 @@ while ( have_posts() ) :
 	the_post();
 	$title = $woo && ( is_cart() || nr_ordering() ) ? 'আপনার ব্যাগ' : ( $woo && is_checkout() ? ( is_order_received_page() ? 'অর্ডার পেয়েছি' : 'অর্ডার দিন' ) : ( $woo && is_account_page() ? 'আমার অ্যাকাউন্ট' : get_the_title() ) );
 	$built = class_exists( '\Elementor\Plugin' ) && 'builder' === get_post_meta( get_the_ID(), '_elementor_edit_mode', true );
+	// হোমের NOORIYAH ব্লকগুলো নিজেরাই পুরো চওড়া, তাই বাড়তি কোনো বাক্স ছাড়া
+	if ( is_front_page() && function_exists( 'nr_built_home' ) && nr_built_home() ) {
+		the_content();
+		continue;
+	}
 	if ( is_front_page() && nr_in_builder() && ! nr_opt( 'page_home' ) ) {
-		echo '<div class="container"><p class="builder-note"><b>এটা আপনার নিজের বানানো পুরোনো হোম।</b> ক্রেতারা এখন থিমের নতুন হোম দেখেন, তাই এখানে বদলালে দোকানে দেখাবে না। নতুন হোমের স্লাইড, ব্যানার আর রিভিউ বদলাতে: Appearance > Customize > NOORIYAH। এই পেজটাই হোমে চাইলে সেখানে "হোমে নিজের বানানো পেজ দেখান"-এ টিক দিন।</p></div>';
+		echo '<div class="container"><p class="builder-note"><b>এটা আপনার নিজের বানানো পুরোনো হোম।</b> ক্রেতারা এখন থিমের নতুন হোম দেখেন, তাই এখানে বদলালে দোকানে দেখাবে না। নতুন হোমটা Elementor-এ বদলাতে চাইলে Appearance > NOORIYAH সেটআপ-এ গিয়ে "হোম Elementor-এ আনুন" চাপুন।</p></div>';
 	}
 	?>
 	<?php if ( ! is_front_page() ) : ?>

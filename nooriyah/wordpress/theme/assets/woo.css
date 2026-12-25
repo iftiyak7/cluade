@@ -373,3 +373,7 @@ html:has(.sidebag[open]) body { padding-inline-end: var(--bar, 0px); }
     .sidebag[open]::backdrop { opacity: 0; }
   }
 }
+
+/* Elementor-এ NOORIYAH ব্লক যে বাক্সে থাকে: হোমের মতোই পুরো চওড়া, বাড়তি ফাঁকা নেই। :where() থাকায় দোকানদার নিজে ফাঁকা দিলে সেটাই চলে। */
+.e-con:where(:has(> [class*="elementor-widget-nr-"], > .e-con-inner > [class*="elementor-widget-nr-"])) { --content-width: 100%; --padding-top: 0px; --padding-right: 0px; --padding-bottom: 0px; --padding-left: 0px; --row-gap: 0px; }
+.built [class*="elementor-widget-nr-"] .container { padding-inline: 0; }

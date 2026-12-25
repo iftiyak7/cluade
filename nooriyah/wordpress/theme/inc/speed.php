@@ -40,9 +40,9 @@ add_action( 'wp_head', function () {
 	wp_dequeue_style( 'wc-blocks-style' );
 }, 11 );
 
-/** পুরোনো হোম পেজ Elementor-এ বানানো থাকলেও নতুন হোমে তার ফাইল লাগে না। পপ-আপ থাকলে হাত দিই না। */
+/** হোম থিম নিজে আঁকলে Elementor-এর ফাইল লাগে না। Elementor দিয়েই আঁকতে হলে বা পপ-আপ থাকলে হাত দিই না। */
 function nr_drop_builder() {
-	if ( ! nr_own_home() || nr_has_popup() ) {
+	if ( ! nr_own_home() || nr_has_popup() || ( function_exists( 'nr_home_by_builder' ) && nr_home_by_builder() ) ) {
 		return;
 	}
 	foreach ( [ wp_styles(), wp_scripts() ] as $all ) {

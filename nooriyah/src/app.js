@@ -129,13 +129,17 @@
 
   // @shared slider: WordPress থিমও এই অংশটা নেয়
   // ── হোমের স্লাইডার: আঙুলে সরে, নিজে থেকে বদলায়, ছুঁলে বা থামালে থামে ──
-  const box = $('[data-slider]');
-  if (box) {
+  // Elementor-এ হোম বদলানোর সময় নিজে নড়ে না, নইলে যেটা বদলাচ্ছেন সেটা সরে যেত
+  const editing = location.search.includes('elementor-preview=');
+  const slider = (box) => {
+    if (box.nrOn) return;
+    box.nrOn = true;
     const track = $('.track', box);
     const slides = [...track.children];
     const dots = $$('[data-dot]', box);
     const hold = $('[data-hold]', box);
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    if (slides.length < 2) return;
     let at = 0; let busy = false; let timer;
     $$('.arrow, .dots', box).forEach((x) => { x.hidden = false; });
     const step = () => slides[1].offsetLeft - slides[0].offsetLeft;
@@ -160,11 +164,12 @@
     $$('[data-go]', box).forEach((b) => b.addEventListener('click', () => { go(at + Number(b.dataset.go)); restart(); }));
     dots.forEach((d) => d.addEventListener('click', () => { go(Number(d.dataset.dot)); restart(); }));
     hold.addEventListener('click', () => { held(!box.hasAttribute('data-held')); restart(); });
-    held(calm.matches);
+    held(calm.matches || editing);
     restart();
     // প্রথম ছবি আসার পরে বাকিগুলো আগেভাগে আনা, যাতে বদলানোর সময় ফাঁকা না দেখায়
     addEventListener('load', () => setTimeout(() => $$('img[loading="lazy"]', track).forEach((i) => { i.loading = 'eager'; }), 1200));
-  }
+  };
+  $$('[data-slider]').forEach(slider);
 
   // ── দোকান পেজ: কোন তাকে আছি ────────────────
   const cats = $$('.catbar a[href^="#"]');
@@ -185,7 +190,9 @@
   // @end
   // @shared rows: WordPress থিমও এই অংশটা নেয়
   // ── হোমের পণ্যের সারি: একটা করে নিজে সরে আর ঘুরতেই থাকে; ছুঁলে, মাউস রাখলে বা থামালে থামে ──
-  $$('[data-row]').forEach((row, k) => {
+  const slideRow = (row, k = 0) => {
+    if (row.nrOn) return;
+    row.nrOn = true;
     const rail = $('.rail', row);
     const hold = $('[data-hold]', row);
     const thumb = $('.row-track i', row);
@@ -230,7 +237,7 @@
     $$('[data-turn]', row).forEach((b) => b.addEventListener('click', () => turn(Number(b.dataset.turn))));
     hold.addEventListener('click', () => held(!row.hasAttribute('data-held')));
     addEventListener('resize', fit);
-    held(calm.matches);
+    held(calm.matches || editing);
     fit();
     if (!('IntersectionObserver' in window)) return;
     new IntersectionObserver(([x]) => {
@@ -240,7 +247,8 @@
     }, { threshold: 0.5 }).observe(rail);
     // সব সারি একসাথে না নড়ে একটু আগে-পরে নড়ে
     setTimeout(() => setInterval(() => { if (seen && !busy && !document.hidden && !row.hasAttribute('data-held') && !$('dialog[open]')) turn(1); }, Number(row.dataset.row) || 3200), k * 700);
-  });
+  };
+  $$('[data-row]').forEach(slideRow);
   // @end
 
   // ── খোঁজা: বাংলা, English বা Banglish ─────────

@@ -2,7 +2,7 @@
 // theme/ ফোল্ডারের PHP-র সাথে ../src থেকে ডিজাইন, ছবি আর পণ্যের লেখা জুড়ে nooriyah-theme.zip তৈরি করে।
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { site, categories, products, reviews, promise, normal } from '../src/data.mjs';
 import { ICONS, JAR, waIcon } from '../src/icons.mjs';
@@ -12,10 +12,13 @@ import { compile } from '../src/english.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = join(here, '..', 'src');
-const dist = join(here, 'dist');
+// অন্য কোথাও বানাতে চাইলে: node nooriyah/wordpress/build.mjs /নতুন/ফোল্ডার (zip-টাও সেখানেই থাকে)
+const to = process.argv[2] ? resolve(process.argv[2]) : here;
+const dist = join(to, 'dist');
+const zip = join(to, 'nooriyah-theme.zip');
 const out = join(dist, 'nooriyah');
 rmSync(dist, { recursive: true, force: true });
-cpSync(join(here, 'theme'), out, { recursive: true });
+cpSync(join(here, 'theme'), out, { recursive: true, filter: (f) => !f.endsWith('woo.css') });
 const assets = join(out, 'assets');
 cpSync(join(src, 'fonts'), join(assets, 'fonts'), { recursive: true });
 
@@ -26,7 +29,6 @@ const css = read(join(src, 'site.css')).replace(/@import url\("\.\/([\w-]+\.css)
 // মন্তব্য আর বাড়তি ফাঁকা বাদ দিলে ফাইল ছোট হয়, কাজ একই থাকে
 const min = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, '\n').replace(/\n+/g, '\n').replace(/([{};,])\n/g, '$1').replace(/ \{ /g, '{').replace(/; \}/g, '}').replace(/\s*\{\s*/g, '{').replace(/;\s+/g, ';').trim();
 writeFileSync(join(assets, 'site.css'), min);
-rmSync(join(assets, 'woo.css'));
 // ── স্ক্রিপ্ট: স্লাইডার আর খোঁজার নিয়ম ওয়েবসাইটের app.js থেকেই, যাতে দুই জায়গায় আলাদা না হয়ে যায় ──
 const app = read(join(src, 'app.js'));
 const shared = (name) => {
@@ -94,6 +96,6 @@ const { words, shapes } = compile(`${read(join(src, 'english.txt'))}\n${read(joi
 writeFileSync(join(out, 'inc', 'words.php'), `<?php\n// wordpress/build.mjs থেকে তৈরি, হাতে বদলাবেন না। লেখাগুলো src/english.txt আর wordpress/english.txt-এ।\ndefined( 'ABSPATH' ) || exit;\nreturn ${php({ words, shapes })};\n`);
 
 // ── zip ──
-rmSync(join(here, 'nooriyah-theme.zip'), { force: true });
-execFileSync('zip', ['-q', '-r', '-X', '-9', join(here, 'nooriyah-theme.zip'), 'nooriyah'], { cwd: dist });
-console.log(`থিম তৈরি: nooriyah-theme.zip, ${Math.round(statSync(join(here, 'nooriyah-theme.zip')).size / 1024)} KB, CSS ${Math.round(min.length / 1024)} KB`);
+rmSync(zip, { force: true });
+execFileSync('zip', ['-q', '-r', '-X', '-9', zip, 'nooriyah'], { cwd: dist });
+console.log(`থিম তৈরি: nooriyah-theme.zip, ${Math.round(statSync(zip).size / 1024)} KB, CSS ${Math.round(min.length / 1024)} KB`);

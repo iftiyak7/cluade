@@ -90,8 +90,13 @@ add_action( 'admin_post_nooriyah', function () {
 	} elseif ( 'left' === $do ) {
 		delete_option( 'nooriyah_english_left' );
 	}
+	$wrong = '';
+	if ( in_array( $do, [ 'home', 'unhome' ], true ) && function_exists( 'nr_home_make' ) ) {
+		$wrong = 'home' === $do ? nr_home_make() : nr_home_undo();
+		set_transient( 'nooriyah_wrong_' . get_current_user_id(), $wrong, 60 );
+	}
 	nr_cache_stale();
-	wp_safe_redirect( admin_url( 'themes.php?page=nooriyah&done=' . $do ) );
+	wp_safe_redirect( admin_url( 'themes.php?page=nooriyah&done=' . ( $wrong ? 'wrong' : $do ) ) );
 	exit;
 } );
 function nr_template_page( $key ) {
@@ -182,7 +187,14 @@ function nr_setup_page() {
 	};
 	echo '<div class="wrap"><h1>NOORIYAH সেটআপ</h1>';
 	if ( ! empty( $_GET['done'] ) ) { // phpcs:ignore
-		echo '<div class="notice notice-success"><p>হয়ে গেছে।</p></div>';
+		$wrong = 'wrong' === $_GET['done'] ? get_transient( 'nooriyah_wrong_' . get_current_user_id() ) : ''; // phpcs:ignore
+		if ( $wrong ) {
+			echo '<div class="notice notice-error"><p>' . esc_html( $wrong ) . '</p></div>';
+		} elseif ( 'home' === $_GET['done'] && nr_built_home() ) { // phpcs:ignore
+			echo '<div class="notice notice-success"><p>হয়ে গেছে। নতুন হোম এখন Elementor-এ: <a href="' . esc_url( nr_edit_home_url() ) . '">খুলে দেখুন</a>। আগের হোমটা Pages-এ "পুরোনো হোম (ব্যাকআপ)" নামে খসড়া হয়ে আছে।</p></div>';
+		} else {
+			echo '<div class="notice notice-success"><p>হয়ে গেছে।</p></div>';
+		}
 	}
 	echo '<table class="widefat striped" style="max-width:900px;margin:16px 0"><tbody>';
 	if ( ! function_exists( 'nr_catalog' ) ) {
@@ -211,6 +223,20 @@ function nr_setup_page() {
 		} elseif ( has_block( "woocommerce/$k", $p ) ) {
 			$row( 'info', $name, "এই পেজে WooCommerce-এর Block আছে। থিমের ডিজাইন পেতে Block-এর জায়গায় শুধু <code>[woocommerce_$k]</code> রাখুন।" );
 		}
+	}
+	$home = nr_built_home();
+	if ( $home || nr_can_build() ) {
+		$press = function ( $do, $label, $class, $ask = '' ) {
+			return '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline-block;margin:8px 8px 0 0"' . ( $ask ? ' onsubmit="return confirm(' . esc_attr( wp_json_encode( $ask, JSON_UNESCAPED_UNICODE ) ) . ')"' : '' ) . '>' . wp_nonce_field( 'nooriyah', '_wpnonce', true, false ) . '<input type="hidden" name="action" value="nooriyah"><input type="hidden" name="do" value="' . esc_attr( $do ) . '"><button class="' . esc_attr( $class ) . '">' . esc_html( $label ) . '</button></form>';
+		};
+		echo '<tr><td style="width:110px"><b style="color:' . ( $home ? '#09784e">ঠিক আছে' : '#475569">জেনে রাখুন' ) . '</b></td><td><b>হোম Elementor-এ</b><br>';
+		if ( $home ) {
+			echo 'চালু। স্লাইড, পণ্যের সারি, ব্যানার আর রিভিউ Elementor-এই বদলান, Publish চাপলেই ক্রেতা দেখেন। ' . ( $home['plain'] ? 'পেজটা থিম নিজে আঁকে, তাই আগের মতোই হালকা।' : 'এতে Elementor-এর নিজের widget বা সাজও আছে, তাই Elementor-এর ফাইলও নামে।' )
+				. '<br><a class="button button-primary" style="margin:8px 8px 0 0" href="' . esc_url( nr_edit_home_url() ) . '">Elementor-এ হোম খুলুন</a>' . $press( 'unhome', 'আগের অবস্থায় ফেরান', 'button', 'হোম আগের অবস্থায় ফিরে যাবে। এখনকার সাজটা Pages-এ খসড়া হয়ে থাকবে। ফেরাবেন?' );
+		} else {
+			echo 'এখন হোমের স্লাইড, ব্যানার আর রিভিউ Customize থেকে বদলায়। চাইলে পুরো হোমটা Elementor-এ আনা যায়: প্রতিটা অংশ আলাদা ব্লক, লেখা-ছবি বদলানো, আগে-পরে করা, বাদ দেওয়া যায়। দেখতে একই থাকবে। "Home" পেজে এখন যা আছে তা খসড়া পেজ হয়ে থেকে যাবে।<br>' . $press( 'home', 'হোম Elementor-এ আনুন', 'button button-primary' );
+		}
+		echo '</td></tr>';
 	}
 	$row( nr_one_page() ? 'yes' : 'info', 'ব্যাগ থেকেই অর্ডার', nr_one_page() ? 'চালু। ব্যাগের পেজেই নাম, মোবাইল আর ঠিকানা লিখে অর্ডার হয়, আলাদা চেকআউট পেজ লাগে না।' : 'বন্ধ, অর্ডারের জন্য আলাদা চেকআউট পেজ খোলে। চালু করতে Customize > NOORIYAH > দোকানের তথ্য।' );
 	$row( nr_side_bag() ? 'yes' : 'info', 'পাশের ব্যাগ', nr_side_bag() ? 'চালু। ব্যাগে চাপলে' . ( nr_opt( 'side_open' ) ? ' বা কিছু রাখলে' : '' ) . ' পেজ না বদলে পাশ থেকে খোলে। "এগুলোও নিতে পারেন"-এ নিজের পছন্দের জিনিস দিতে পণ্যের Linked Products > Cross-sells ঘরে লিখুন।' : 'বন্ধ, ব্যাগে চাপলে ব্যাগের পেজে যায়। চালু করতে Customize > NOORIYAH > দোকান।' );
@@ -265,7 +291,8 @@ function nr_setup_page() {
 	if ( nr_side_bag() && is_plugin_active( 'modern-cart/modern-cart.php' ) ) {
 		$old[] = 'Modern Cart: পাশ থেকে খোলা ব্যাগ থিমেই আছে, তাই এখন ওটা দেখায় না';
 	}
-	foreach ( [ 'woodmart-core/woodmart-core.php' => 'WoodMart Core: WoodMart থিম ছাড়া কাজে লাগে না', 'woo-variation-swatches/woo-variation-swatches.php' => 'Variation Swatches: সাইজের বোতাম থিমেই আছে', 'elementor-pro/elementor-pro.php' => 'Elementor Pro: Elementor-এ বানানো কোনো পেজ না থাকলে', 'elementor/elementor.php' => 'Elementor: Elementor-এ বানানো কোনো পেজ না থাকলে' ] as $file => $why ) {
+	// হোম Elementor-এ থাকলে সেটা বদলাতে Elementor লাগে
+	foreach ( array_diff_key( [ 'woodmart-core/woodmart-core.php' => 'WoodMart Core: WoodMart থিম ছাড়া কাজে লাগে না', 'woo-variation-swatches/woo-variation-swatches.php' => 'Variation Swatches: সাইজের বোতাম থিমেই আছে', 'elementor-pro/elementor-pro.php' => 'Elementor Pro: Elementor-এ বানানো কোনো পেজ না থাকলে', 'elementor/elementor.php' => 'Elementor: Elementor-এ বানানো কোনো পেজ না থাকলে' ], $home ? [ 'elementor/elementor.php' => 1 ] : [] ) as $file => $why ) {
 		if ( is_plugin_active( $file ) ) {
 			$old[] = esc_html( $why );
 		}
@@ -285,14 +312,14 @@ function nr_setup_page() {
 	if ( $missing ) {
 		$form( 'pages', 'পেজ তিনটা তৈরি করুন', 'button button-primary' );
 	}
-	echo '<a class="button" style="margin:0 8px 8px 0" href="' . esc_url( admin_url( 'customize.php?autofocus[panel]=nr' ) ) . '">ফোন, স্লাইড, রিভিউ বদলান</a>';
+	echo '<a class="button" style="margin:0 8px 8px 0" href="' . esc_url( admin_url( 'customize.php?autofocus[panel]=nr' ) ) . '">' . ( $home ? 'ফোন, ঠিকানা বদলান' : 'ফোন, স্লাইড, রিভিউ বদলান' ) . '</a>';
 	$form( 'fresh', 'দোকানের তালিকা নতুন করুন' );
 	nr_setup_english( $form );
 	echo '<h2>কোনটা কোথায় বদলাবেন</h2><table class="widefat striped" style="max-width:900px"><tbody>';
 	foreach ( [
 		'দাম, স্টক, ছবি, নাম' => 'Products > পণ্য খুলুন। সেভ করলেই দোকানে বদলে যায়।',
 		'"কোথা থেকে", "স্বাদ", ল্যাবের চিহ্ন' => 'Products > পণ্য > Product data-তে "NOORIYAH" ট্যাব।',
-		'হোমের স্লাইড আর ব্যানার' => 'Appearance > Customize > NOORIYAH।',
+		'হোমের স্লাইড, ব্যানার, রিভিউ' => $home ? 'Elementor-এ "Home" পেজ। উপরের "Elementor-এ হোম খুলুন" চাপুন।' : 'Appearance > Customize > NOORIYAH।',
 		'পণ্যের English নাম আর লেখা' => 'Products > পণ্য > Product data-তে "NOORIYAH" ট্যাব।',
 		'বাকি English লেখা' => 'এই পেজের "English ভার্সন" অংশে।',
 		'প্রি-অর্ডার' => 'Products > পণ্য > Product data-তে "NOORIYAH" ট্যাব: টিক দিন আর তারিখ বসান।',

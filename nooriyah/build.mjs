@@ -1,7 +1,7 @@
 // NOORIYAH ওয়েবসাইট বানায়: node nooriyah/build.mjs
 // src/ থেকে পড়ে public/ ফোল্ডারে তৈরি HTML, CSS, JS আর ছবি রাখে। কোনো বাড়তি প্যাকেজ লাগে না।
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { site, categories, products, reviews, best, promise, normal } from './src/data.mjs';
 import * as policy from './src/policies.mjs';
@@ -11,7 +11,8 @@ import { english, englishHtml } from './src/english.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = join(here, 'src');
-const out = join(here, 'public');
+// অন্য কোথাও বানাতে চাইলে: node nooriyah/build.mjs /নতুন/ফোল্ডার
+const out = process.argv[2] ? resolve(process.argv[2]) : join(here, 'public');
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const bn = (n) => Number(n).toLocaleString('en-IN').replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);

@@ -250,6 +250,16 @@
 
   // @use slider
   // @use rows
+  // Elementor-এর editor-এ ব্লক বদলালে নতুন করে আঁকা হয়, তখন স্লাইডার আর সারিও নতুন করে চালু
+  const redraw = () => window.elementorFrontend?.hooks?.addAction('frontend/element_ready/widget', (x) => {
+    const at = x[0] || x;
+    $$('[data-slider]', at).forEach(slider);
+    $$('[data-row]', at).forEach((row) => slideRow(row));
+  });
+  if (editing && jq()) {
+    if (window.elementorFrontend?.hooks) redraw();
+    else jq()(window).on('elementor/frontend/init', redraw);
+  }
 
   // ── খোঁজা ──────────────────────────────────
   // @use find

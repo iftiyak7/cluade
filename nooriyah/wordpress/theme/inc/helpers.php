@@ -40,9 +40,10 @@ function nr_icon( $name ) {
 function nr_in_builder() {
 	return isset( $_GET['elementor-preview'] ); // phpcs:ignore
 }
-/** থিমের নতুন হোম দেখানো হচ্ছে কি না। */
+/** হোমটা থিমের front-page.php আঁকছে কি না: থিমের নিজের সাজ, বা Elementor-এ NOORIYAH ব্লক দিয়ে সাজানো হোম। */
 function nr_own_home() {
-	return is_front_page() && ! ( is_page() && ( nr_in_builder() || nr_opt( 'page_home' ) ) );
+	$built = function_exists( 'nr_built_home' ) && nr_built_home();
+	return is_front_page() && ! ( is_page() && ( nr_in_builder() || ( ! $built && nr_opt( 'page_home' ) ) ) );
 }
 
 function nr_img( $name, $alt = '', $attrs = '' ) {
