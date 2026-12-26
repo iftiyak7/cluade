@@ -56,8 +56,33 @@
   };
   const say = (text) => { const s = $('#say'); if (s) { s.textContent = ''; requestAnimationFrame(() => { s.textContent = text; }); } };
 
+  // @shared top: WordPress থিমও এই অংশটা নেয়
+  // ── উপরের বার: নিচে নামলে সরে যায়, একটু উপরে টানলে বা শুরুতে ফিরলে আসে ──
+  const head = $('.top');
+  if (head) {
+    const away = (x) => document.documentElement.classList.toggle('top-off', x);
+    let last = scrollY; let turn = last;
+    addEventListener('scroll', () => {
+      // iPhone-এ শুরুতে আর শেষে পেজ একটু লাফায়, সেটা "উল্টো দিকে টানা" না
+      const y = Math.max(0, Math.min(scrollY, document.documentElement.scrollHeight - innerHeight));
+      if ((y - last) * (last - turn) < 0) turn = last;
+      last = y;
+      if (y < 130) away(false);
+      else if (Math.abs(y - turn) > 10) away(y > turn);
+    }, { passive: true });
+    // Tab চেপে ভেতরে এলে লুকানো থাকে না
+    head.addEventListener('focusin', () => away(false));
+    // পেজের ভেতরের লিংকে (যেমন দোকানের ক্যাটাগরি) লাফ দেওয়ার আগেই ঠিক হয়, তাতে শিরোনামের উপরে ফাঁকা থাকে না
+    addEventListener('click', (e) => {
+      const id = e.target.closest?.('a[href^="#"]')?.hash.slice(1);
+      const y = id && document.getElementById(decodeURIComponent(id))?.getBoundingClientRect().top;
+      if (y) away(y > 200 && scrollY + y > 400);
+    });
+  }
+  // @end
+
   // @shared jar: WordPress থিমও এই অংশটা নেয়
-  // ── পাশের ভাসমান ব্যাগ: ফোনে পাতা, কম্পিউটারে বয়াম। সবসময় এক জায়গায় থাকে, ব্যাগ খালি হলে থাকে না ──
+  // ── পাশের ভাসমান ব্যাগ: ফোনে পাতা, কম্পিউটারে বয়াম। সবসময় এক জায়গায় থাকে, ব্যাগ খালি থাকলেও ──
   const jar = $('[data-jar]');
   const paintJar = (n, sum) => {
     if (!jar) return;
@@ -66,7 +91,6 @@
     jar.style.setProperty('--full', n ? Math.min(94, 26 + n * 12) : 0);
     jar.dataset.leaves = n > 5 ? 3 : n > 2 ? 2 : 1;
     jar.classList.toggle('long', sum > 9999);
-    jar.hidden = !n;
   };
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const onScreen = (x) => { const r = x?.getBoundingClientRect(); return !!r?.width && r.bottom > 0 && r.top < innerHeight; };

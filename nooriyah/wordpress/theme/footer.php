@@ -3,7 +3,7 @@ defined( 'ABSPATH' ) || exit;
 $nr_bar = nr_buybar_item();
 ?>
 </main>
-<?php if ( ! $nr_bar && ! ( function_exists( 'is_cart' ) && ( is_cart() || is_checkout() ) ) ) : ?>
+<?php if ( ! $nr_bar && ! nr_on_help() && ! ( function_exists( 'is_cart' ) && ( is_cart() || is_checkout() ) ) ) : ?>
 <section class="order container" aria-labelledby="order-h">
 	<div class="order-in">
 		<picture><source media="(min-width: 60rem)" srcset="<?php echo esc_url( NR_URI . '/assets/img/order-wide.webp' ); ?>"><?php echo nr_img( 'order-phone', '', 'loading="lazy"' ); // phpcs:ignore ?></picture>
@@ -39,7 +39,7 @@ if ( function_exists( 'nr_cats' ) ) {
 }
 $nr_info = nr_menu_links( 'footer', [ 'about', 'contact', 'terms', 'privacy' ] );
 $nr_seen = array_map( 'untrailingslashit', array_column( $nr_info, 0 ) );
-$nr_help = array_filter( array_merge( nr_links( [ 'verify', 'returns' ] ), function_exists( 'nr_cart_url' ) ? [ [ nr_cart_url(), 'Your cart' ] ] : [] ), function ( $l ) use ( $nr_seen ) {
+$nr_help = array_filter( array_merge( nr_links( [ 'track', 'complaint', 'verify', 'returns' ] ), function_exists( 'nr_cart_url' ) ? [ [ nr_cart_url(), 'Your cart' ] ] : [] ), function ( $l ) use ( $nr_seen ) {
 	return ! in_array( untrailingslashit( $l[0] ), $nr_seen, true );
 } );
 if ( function_exists( 'nr_points' ) && nr_points()['on'] ) {
@@ -92,8 +92,8 @@ $nr_help[] = [ nr_wa( 'আসসালামু আলাইকুম, একট
 	<button type="button" data-open="menu"><?php echo nr_icon( 'menu' ); // phpcs:ignore ?>মেনু</button>
 </nav>
 <?php endif; ?>
-<?php if ( function_exists( 'is_cart' ) && ! is_cart() && ! is_checkout() && ! is_account_page() ) : ?>
-<a class="jar" href="<?php echo esc_url( nr_cart_url() ); ?>" data-bag-link data-jar hidden><?php echo nr_known( 'jar' ); // phpcs:ignore ?></a>
+<?php if ( function_exists( 'is_cart' ) && ! is_cart() && ! is_checkout() && ! is_account_page() && ! nr_on_help() ) : ?>
+<a class="jar" href="<?php echo esc_url( nr_cart_url() ); ?>" data-bag-link data-jar><?php echo nr_known( 'jar' ); // phpcs:ignore ?></a>
 <?php endif; ?>
 <?php if ( function_exists( 'nr_side_here' ) && nr_side_here() ) : ?>
 <dialog class="sidebag" id="sidebag" aria-labelledby="bag-h"<?php echo nr_opt( 'side_open' ) ? ' data-auto' : ''; ?>>
@@ -122,6 +122,12 @@ $nr_help[] = [ nr_wa( 'আসসালামু আলাইকুম, একট
 		<li><a href="<?php echo esc_url( home_url( '/' ) ); ?>">হোম<?php echo nr_icon( 'right' ); // phpcs:ignore ?></a></li>
 		<?php echo nr_menu( 'primary', [ 'shop', 'verify', 'about', 'contact', 'returns' ], nr_icon( 'right' ) ); // phpcs:ignore ?>
 		<li><a href="<?php echo esc_url( nr_cart_url() ); ?>">আপনার ব্যাগ<?php echo nr_icon( 'right' ); // phpcs:ignore ?></a></li>
+		<?php
+		$nr_seen = array_map( 'untrailingslashit', array_column( nr_menu_links( 'primary', [] ), 0 ) );
+		foreach ( nr_links( [ 'track', 'complaint' ] ) as $l ) {
+			echo in_array( untrailingslashit( $l[0] ), $nr_seen, true ) ? '' : '<li><a href="' . esc_url( $l[0] ) . '"' . ( $l[2] ? ' aria-current="page"' : '' ) . '>' . esc_html( $l[1] ) . nr_icon( 'right' ) . '</a></li>'; // phpcs:ignore
+		}
+		?>
 		<?php echo function_exists( 'nr_points_link' ) ? nr_points_link( nr_icon( 'right' ) ) : ''; // phpcs:ignore ?>
 		<?php echo nr_has_english() ? '<li>' . nr_lang_link( '', nr_icon( 'right' ) ) . '</li>' : ''; // phpcs:ignore ?>
 	</ul>

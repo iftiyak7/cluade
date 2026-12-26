@@ -88,9 +88,10 @@ function nr_blocks() {
 				'link'    => [ 'url', 'লিংক কোথায় যাবে', 'খালি রাখলে আপনার Facebook পেজে যায়।' ],
 				'items'   => [ 'rows', 'রিভিউ', 'শুধু আসল ক্রেতার লেখা দিন।', [
 					'text'    => [ 'area', 'কী লিখেছেন' ],
-					'who'     => [ 'text', 'কে লিখেছেন' ],
+					'who'     => [ 'text', 'ক্রেতার নাম' ],
+					'photo'   => [ 'image', 'ক্রেতার দেওয়া ছবি', 'নামের পাশে গোল করে দেখায়। তার অনুমতি নিয়ে দিন। খালি রাখলে পণ্যের ছবি, পণ্যও না থাকলে নামের প্রথম অক্ষর।' ],
 					'what'    => [ 'text', 'কোথায়, কবে' ],
-					'product' => [ 'product', 'কোন পণ্য নিয়ে', 'ছবি আর লিংক আসবে।' ],
+					'product' => [ 'product', 'কোন পণ্য নিয়ে', 'ছবিতে চাপলে এই পণ্যে যায়।' ],
 				], 'who' ],
 			],
 		],
@@ -120,7 +121,7 @@ function nr_home_start() {
 		$promos[] = [ 'product' => nr_opt( "promo{$i}_product" ), 'heading' => nr_opt( "promo{$i}_heading" ), 'text' => nr_opt( "promo{$i}_text" ), 'image' => nr_opt( "promo{$i}_image" ), 'made' => $made['pic'] ];
 	}
 	for ( $i = 1; $i <= NR_REVIEWS; $i++ ) {
-		$row = [ 'text' => trim( (string) nr_opt( "review{$i}_text" ) ), 'who' => trim( (string) nr_opt( "review{$i}_who" ) ), 'what' => nr_opt( "review{$i}_what" ), 'product' => nr_opt( "review{$i}_product" ) ];
+		$row = [ 'text' => trim( (string) nr_opt( "review{$i}_text" ) ), 'who' => trim( (string) nr_opt( "review{$i}_who" ) ), 'photo' => nr_opt( "review{$i}_photo" ), 'what' => nr_opt( "review{$i}_what" ), 'product' => nr_opt( "review{$i}_product" ) ];
 		if ( '' !== $row['text'] ) {
 			$says[] = $row;
 		}
@@ -395,7 +396,7 @@ function nr_draw_assure( $v, $uid ) {
 		. nr_fact_rows( $v['items'], 'h3', 'p' ) . '</ul></div></section>';
 }
 
-/** ক্রেতার লেখা, নিজে সরে। পণ্যের কথা হলে তার ছবি আর লিংক, না হলে নামের প্রথম অক্ষর। */
+/** ক্রেতার লেখা, নিজে সরে। পাশে তার দেওয়া ছবি, না থাকলে যে পণ্যের কথা তার ছবি, সেটাও না থাকলে নামের প্রথম অক্ষর। */
 function nr_draw_reviews( $v, $uid ) {
 	$li = '';
 	foreach ( $v['items'] as $r ) {
@@ -406,13 +407,15 @@ function nr_draw_reviews( $v, $uid ) {
 		$who  = trim( $r['who'] );
 		$id   = $r['product'];
 		$item = $id ? nr_item( $id ) : null;
+		$own  = nr_photo( $r['photo'], 'thumbnail' );
+		$own  = $own ? '<img class="own" src="' . esc_url( $own[0] ) . '" width="60" height="60" alt="" loading="lazy">' : '';
 		if ( $item ) {
 			$s    = array_values( array_filter( $item['sizes'], function ( $x ) use ( $id ) {
 				return in_array( $id, [ (int) $x['page'], (int) $x['id'] ], true );
 			} ) )[0] ?? $item['sizes'][0];
-			$face = '<a class="say-pic" href="' . esc_url( $s['url'] ) . '" aria-label="' . esc_attr( $item['name'] ) . '">' . nr_pic_html( $s ) . '</a>';
+			$face = '<a class="say-pic" href="' . esc_url( $s['url'] ) . '" aria-label="' . esc_attr( $item['name'] ) . '">' . ( $own ?: nr_pic_html( $s ) ) . '</a>';
 		} else {
-			$face = '<span class="say-pic" aria-hidden="true">' . ( preg_match( '/^[A-Za-z]/', $who ) ? esc_html( $who[0] ) : nr_icon( 'bag' ) ) . '</span>';
+			$face = '<span class="say-pic" aria-hidden="true">' . ( $own ?: ( preg_match( '/^[A-Za-z]/', $who ) ? esc_html( $who[0] ) : nr_icon( 'bag' ) ) ) . '</span>';
 		}
 		$li .= '<li><figure><blockquote' . ( mb_strlen( $text ) < 100 ? ' class="brief"' : '' ) . '>' . esc_html( $text ) . "</blockquote><figcaption>$face<span><strong>" . esc_html( $who ) . '</strong>' . esc_html( $r['what'] ) . "</span></figcaption></figure></li>\n";
 	}

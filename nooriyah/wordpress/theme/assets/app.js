@@ -27,6 +27,7 @@
   const cookie = (n) => (document.cookie.match(new RegExp(`(?:^|; )${n}=([^;]*)`)) || [])[1] || '';
   const url = (name) => NR.ajax.replace('%%endpoint%%', name);
   const KEY = 'nooriyah-bag';
+  // @use top
   // @use jar
   // ── আর কত কিনলে ডেলিভারি ফ্রি (inc/freeship.php) ──
   // পণ্যের পেজে (data-one) যেটা দেখছেন সেটা নিলে কোথায় পৌঁছাবেন তা-ও ধরে
@@ -198,29 +199,66 @@
         if (!$('.bag-said', side).textContent) location.href = href;
       }
     });
-    // আঙুল দিয়ে ডানে টানলেও বন্ধ হয়
-    let from = null;
-    side.addEventListener('touchstart', (e) => { from = e.touches.length === 1 && !e.target.closest('.bag-more ul') ? e.touches[0] : null; }, { passive: true });
-    side.addEventListener('touchend', (e) => {
-      const p = e.changedTouches[0];
-      if (from && p.clientX - from.clientX > 70 && Math.abs(p.clientY - from.clientY) < 50) side.close();
-      from = null;
+    // যেখানে চেপে খুলেছেন সেখান থেকেই বড় হয়, বন্ধ হলে সেখানেই গুটিয়ে যায়। সেটা পর্দায় না থাকলে ভাসমান ব্যাগে।
+    let door = null;
+    const aimDoor = () => {
+      const z = (onScreen(door) ? door : nest())?.getBoundingClientRect();
+      if (!z?.width) return;
+      side.style.setProperty('--from-x', `${innerWidth - z.left - z.width / 2}px`);
+      side.style.setProperty('--from-y', `${z.top + z.height / 2}px`);
+    };
+    // গুটানো পুরো শেষ হলে তবেই dialog বন্ধ হয়। আগে বন্ধ করলে অনেক ফোনে ব্যাগটা মাঝপথেই উধাও হতো।
+    let end = 0;
+    const shut = (how = 'small') => {
+      if (!side.open || end) return;
+      if (calm()) { side.close(); return; }
+      if (how === 'small') aimDoor();
+      side.classList.add('going', how);
+      side.style.transform = '';
+      end = setTimeout(() => side.close(), how === 'small' ? 390 : 310);
+    };
+    side.addEventListener('close', () => { clearTimeout(end); end = 0; side.classList.remove('going', 'gone', 'held', 'small'); side.style.transform = ''; });
+    side.addEventListener('cancel', (e) => { if (e.target === side && !calm()) { e.preventDefault(); shut(); } });
+    // আঙুল দিয়ে ডানে টানলে ব্যাগটা আঙুলের সাথে সরে, অর্ধেকের আগে ছাড়লে ফিরে আসে
+    let grab = null;
+    side.addEventListener('touchstart', (e) => { grab = e.touches.length === 1 && !end && !e.target.closest('.bag-more ul, input') ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp } : null; }, { passive: true });
+    side.addEventListener('touchmove', (e) => {
+      if (!grab) return;
+      const p = e.touches[0]; const dx = p.clientX - grab.x; const dy = Math.abs(p.clientY - grab.y);
+      if (!grab.on) {
+        if (dx < -10 || dy > Math.max(10, dx)) { grab = null; return; }
+        if (dx < 10) return;
+        grab.on = true;
+        side.classList.add('held');
+      }
+      side.style.transform = `translateX(${Math.max(0, dx - 10)}px)`;
     }, { passive: true });
+    const drop = (e) => {
+      const g = grab; grab = null;
+      if (!g?.on) return;
+      const dx = e.changedTouches[0].clientX - g.x;
+      side.classList.remove('held');
+      if (e.type === 'touchend' && (dx > side.offsetWidth * 0.35 || (dx > 50 && dx / (e.timeStamp - g.t) > 0.45))) shut(calm() ? 'small' : 'gone');
+      else side.style.transform = '';
+    };
+    side.addEventListener('touchend', drop, { passive: true });
+    side.addEventListener('touchcancel', drop, { passive: true });
     addEventListener('pagehide', () => { if (later) send(); });
     addEventListener('pageshow', (e) => { if (e.persisted) { $('[data-bag-go]', side)?.classList.remove('loading'); if (side.open) load(); } });
 
-    // যেখানে ছবিটা ঢুকল বা যেটায় চাপলেন, ব্যাগটা সেখান থেকেই বড় হয়ে খোলে, বন্ধ হলে সেখানেই ফেরে
     const open = (id, at) => {
       said('');
       if (id) y = 0;
       load();
       // কম্পিউটারে scrollbar সরে গেলে পেজ যেন পাশে না লাফায়
       if (!side.open) {
-        const z = at?.getBoundingClientRect();
-        if (z?.width) { side.style.setProperty('--from-x', `${innerWidth - z.left - z.width / 2}px`); side.style.setProperty('--from-y', `${z.top + z.height / 2}px`); }
+        door = at;
+        aimDoor();
         document.documentElement.style.setProperty('--bar', `${innerWidth - document.documentElement.clientWidth}px`);
+        side.classList.add('small');
         side.showModal();
         void side.offsetWidth;
+        side.classList.remove('small');
         paintRoads();
       }
       const l = id && lines().find((o) => o.dataset.id === String(id));
@@ -233,12 +271,11 @@
       e.preventDefault();
       open(0, at);
     });
-    return { open, dress, auto: 'auto' in side.dataset };
+    return { open, shut, dress, auto: 'auto' in side.dataset };
   })();
   /** চাপার সাথে সাথেই ছবি রওনা দেয়, server-এর উত্তরের জন্য বসে থাকে না। ছবি নামার পরেও উত্তর না এলে ব্যাগটা Mac-এর Dock-এর মতো লাফায়। */
   const launch = (b) => {
     const inside = side?.open && side.contains(b);
-    if (jar && !inside) jar.hidden = false;
     b.nest = inside ? $('[data-bag-n]:not([hidden])', side) || $('h2', side) : nest();
     b.flight = dropIn(b, b.nest, inside ? side : document.body).then(() => b.nest?.classList.toggle('hop', b.classList.contains('loading')));
   };
@@ -246,6 +283,65 @@
   const show = (b, id) => { if (bag?.auto || side?.contains(b)) setTimeout(() => bag.open(id, b.nest)); };
   count();
   addEventListener('pageshow', (e) => { if (e.persisted) count(); });
+
+  // ── অর্ডার ট্র্যাক আর অভিযোগ (inc/track.php, inc/complaint.php) ──
+  // এই ফোন থেকে করা শেষ কয়টা অর্ডার মনে রাখে, শুধু নম্বর আর লিংকের চাবি
+  const MINE = 'nooriyah-orders';
+  const mine = () => { try { return JSON.parse(localStorage.getItem(MINE)) || []; } catch { return []; } };
+  const digits = (s) => (EN ? s : String(s).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]));
+  const keep = $('[data-keep]');
+  if (keep) {
+    const { keep: no, key, kind = 'ord' } = keep.dataset;
+    try { localStorage.setItem(MINE, JSON.stringify([[no, key, kind], ...mine().filter((x) => x[0] !== no || x[2] !== kind)].slice(0, 6))); } catch { /* জমা না থাকলে নম্বর লিখেই দেখা যায় */ }
+  }
+  const kept = $('[data-kept]');
+  if (kept?.hidden) {
+    const { kept: of, now } = kept.dataset;
+    const rows = mine().filter(([no, key, kind]) => kind === of && /^\w+$/.test(key) && no !== now).slice(0, of === 'no' ? 2 : 5);
+    $('ul', kept).replaceChildren(...rows.map(([no, key]) => el('li', {}, el('a', { href: `?${of}=${encodeURIComponent(no)}&k=${key}` }, of === 'ord' ? t(`অর্ডার ${digits(no)}`, `Order ${no}`) : t(`অভিযোগ ${digits(no)}`, `Complaint ${no}`), icon('m9 18 6-6-6-6')))));
+    kept.hidden = !rows.length;
+  }
+  // ছবি পাঠানোর আগেই ছোট করে, যাতে দুর্বল নেটেও যায়
+  const pics = $('[data-pics]');
+  const small = async (f) => {
+    try {
+      const b = await createImageBitmap(f);
+      const k = Math.min(1, 1600 / Math.max(b.width, b.height));
+      if (k === 1 && f.size < 9e5) return f;
+      const c = el('canvas', { width: Math.round(b.width * k), height: Math.round(b.height * k) });
+      c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+      const out = await new Promise((ok) => { c.toBlob(ok, 'image/jpeg', 0.82); });
+      return out ? new File([out], `${f.name.replace(/\.\w+$/, '')}.jpg`, { type: 'image/jpeg' }) : f;
+    } catch { return f; }
+  };
+  const max = Number(pics?.dataset.pics);
+  const snaps = [];
+  const showSnaps = () => {
+    const box = new DataTransfer();
+    for (const f of snaps) box.items.add(f);
+    pics.files = box.files;
+    $('[data-shots]').replaceChildren(...snaps.map((f, i) => {
+      const b = el('button', { type: 'button', 'aria-label': t('ছবিটা বাদ দিন', 'Remove this photo') }, el('img', { src: URL.createObjectURL(f), alt: '' }), icon('M18 6 6 18M6 6l12 12'));
+      b.addEventListener('click', () => { snaps.splice(i, 1); showSnaps(); pics.focus(); });
+      return b;
+    }));
+    $('.snaps .snap-add').hidden = snaps.length >= max;
+  };
+  pics?.addEventListener('change', async () => {
+    const go = $('[name="nr_tell"]', pics.form);
+    go.disabled = true;
+    // ক্যামেরায় একবারে একটাই তোলা যায়, তাই নতুনগুলো আগেরগুলোর সাথে যোগ হয়
+    for (const f of [...pics.files].slice(0, max - snaps.length)) snaps.push(await small(f)); // eslint-disable-line no-await-in-loop
+    showSnaps();
+    go.disabled = false;
+  });
+  // দুইবার চাপলেও একবারই যায়
+  $('[data-tell]')?.addEventListener('submit', (e) => {
+    if (e.target.gone) { e.preventDefault(); return; }
+    e.target.gone = true;
+    $('[name="nr_tell"]', e.target).setAttribute('aria-disabled', 'true');
+  });
+  addEventListener('pageshow', (e) => { const f = $('[data-tell]'); if (e.persisted && f) { f.gone = false; $('[name="nr_tell"]', f).removeAttribute('aria-disabled'); } });
 
   const done = async (b) => {
     if (!b?.classList.contains('add')) return;
@@ -340,7 +436,7 @@
     if (d === search) { $('#q').value = ''; load(); paintHits(); $('#q').focus(); }
   }));
   $('[data-open="search"]')?.addEventListener('pointerdown', load);
-  $$('dialog.search, dialog.menu, dialog.sidebag').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); }));
+  $$('dialog.search, dialog.menu, dialog.sidebag').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d === side ? bag.shut() : d.close(); }));
   // নেট কেটে গিয়ে তালিকা না এসে থাকলে লিখতে লিখতে আবার চায়
   $('#q')?.addEventListener('input', () => { load(); paintHits(); });
   $('#hits')?.addEventListener('click', (e) => { if (e.target.closest('a')) searched($('#q').value); });

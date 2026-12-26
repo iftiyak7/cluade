@@ -170,8 +170,8 @@ form.checkout { display: grid; gap: var(--space-lg); margin: 0; padding: 0; back
 .comment-list { list-style: none; padding: 0; }
 .wall-sec header .more { margin-inline-start: auto; }
 .admin-bar .top { top: var(--wp-admin--admin-bar--height, 0px); }
-.admin-bar .catbar { top: calc(var(--banner-height) + var(--wp-admin--admin-bar--height, 0px)); }
-@media (max-width: 600px) { .admin-bar .top { top: 0; } .admin-bar .catbar { top: var(--banner-height); } }
+.admin-bar .catbar { top: calc(var(--stuck, var(--banner-height)) + var(--wp-admin--admin-bar--height, 0px)); }
+@media (max-width: 600px) { .admin-bar .top { top: 0; } .admin-bar .catbar { top: var(--stuck, var(--banner-height)); } }
 
 @media (min-width: 40rem) {
   .posts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -304,7 +304,8 @@ html:not(.js) .orderbar { display: none; }
 .nr-side :is(#moderncart-floating-cart, #moderncart-slide-out-modal) { display: none !important; }
 html:has(.sidebag[open]) { overflow-y: hidden; }
 html:has(.sidebag[open]) body { padding-inline-end: var(--bar, 0px); }
-.sidebag { width: min(92vw, 27rem); max-width: none; height: 100dvh; max-height: none; margin: 0 0 0 auto; border-radius: 40px 0 0 0; overflow: clip; touch-action: pan-y; }
+html:has(.sidebag[open]) .jar { margin-inline-end: var(--bar, 0px); }
+.sidebag { touch-action: pan-y pinch-zoom; width: min(92vw, 27rem); max-width: none; height: 100dvh; max-height: none; margin: 0 0 0 auto; border-radius: 40px 0 0 0; overflow: clip; touch-action: pan-y; }
 .sidebag[open] { display: flex; flex-direction: column; }
 .bag-head { flex: none; display: flex; align-items: center; gap: var(--space-xs); min-height: 64px; padding: var(--space-2xs) var(--space-xs) var(--space-2xs) var(--space-lg); background: var(--color-brand); color: var(--color-white); }
 .bag-head h2 { font-size: 1.375rem; }
@@ -333,7 +334,7 @@ html:has(.sidebag[open]) body { padding-inline-end: var(--bar, 0px); }
 @keyframes just { from { background-color: var(--color-lime-soft); } }
 .bag-more { flex: none; margin-block-start: auto; padding-block-start: var(--space-md); }
 .bag-more h3 { padding-inline: var(--space-md); font-size: 1rem; font-weight: 600; color: var(--color-muted); }
-.bag-more ul { display: grid; grid-auto-flow: column; grid-auto-columns: 244px; gap: var(--space-xs); list-style: none; margin: var(--space-2xs) 0 0; padding: 0 var(--space-md); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--space-md); scrollbar-width: none; touch-action: pan-x pan-y; }
+.bag-more ul { touch-action: pan-x pan-y; display: grid; grid-auto-flow: column; grid-auto-columns: 244px; gap: var(--space-xs); list-style: none; margin: var(--space-2xs) 0 0; padding: 0 var(--space-md); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--space-md); scrollbar-width: none; touch-action: pan-x pan-y; }
 .bag-more ul::-webkit-scrollbar { display: none; }
 .bag-more li { display: grid; grid-template-columns: 48px minmax(0, 1fr) 44px; column-gap: var(--space-xs); align-items: center; padding: var(--space-2xs); border: 1px solid var(--color-rule); border-radius: 4px 18px; scroll-snap-align: start; }
 .bag-more .cpic { --pad: 4px; grid-row: span 2; width: 48px; height: 48px; border-radius: 3px 14px; }
@@ -380,15 +381,15 @@ html:has(.sidebag[open]) body { padding-inline-end: var(--bar, 0px); }
   .bag-scroll { overflow: visible; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* Mac-এ app যেমন তার icon থেকে বড় হয়ে খোলে: বড় ব্যাগ খোলে পাশের ছোট ব্যাগ থেকে, বন্ধ হলে সেখানেই ফেরে */
-  .sidebag { --t: 260ms; transform-origin: calc(100% - var(--from-x, 36px)) var(--from-y, 50%); transform: scale(0.08, 0.05); opacity: 0; transition: transform var(--t) var(--ease-in), opacity var(--t) var(--ease-in), overlay var(--t) allow-discrete, display var(--t) allow-discrete; }
-  .sidebag[open] { --t: 500ms; transform: none; opacity: 1; transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1), linear; transition-duration: var(--t), 140ms, var(--t), var(--t); }
-  .sidebag::backdrop { opacity: 0; transition: opacity var(--dur-short) linear, overlay var(--dur-short) allow-discrete, display var(--dur-short) allow-discrete; }
-  .sidebag[open]::backdrop { opacity: 1; }
-  @starting-style {
-    .sidebag[open] { transform: scale(0.08, 0.05); opacity: 0; }
-    .sidebag[open]::backdrop { opacity: 0; }
-  }
+  /* Mac-এ app যেমন তার icon থেকে বড় হয়ে খোলে: বড় ব্যাগ খোলে পাশের ছোট ব্যাগ থেকে, বন্ধ হলে সেখানেই গুটিয়ে যায়।
+     class-গুলো app.js দেয়: small গুটানো, going বন্ধ হচ্ছে, gone আঙুলে ডানে সরানো, held আঙুলের সাথে চলছে */
+  .sidebag { transform-origin: calc(100% - var(--from-x, 36px)) var(--from-y, 50%); transition: transform 480ms cubic-bezier(0.32, 0.72, 0, 1), opacity 160ms linear; will-change: transform, opacity; }
+  .sidebag::backdrop { transition: opacity 320ms linear; }
+  .sidebag.small { transform: scale(0.14, 0.09); opacity: 0; }
+  .sidebag:is(.small, .going)::backdrop { opacity: 0; }
+  .sidebag.going { pointer-events: none; transition: transform 380ms cubic-bezier(0.45, 0, 0.15, 1), opacity 150ms 200ms linear; }
+  .sidebag.gone { transform: translateX(100%); transition: transform 300ms cubic-bezier(0.2, 0.6, 0.3, 1); }
+  .sidebag.held { transition: none; }
   .jar { --late: 0ms; }
   .jar.hop > :not(.jar-shelf), [data-bag-link].hop > .icon, .bag-n.hop { animation: hop 600ms infinite; }
   .jar.hop { animation: none; }
@@ -438,9 +439,9 @@ html:has(.sidebag[open]) body { padding-inline-end: var(--bar, 0px); }
 .nr-pts-use { display: flex; gap: var(--space-xs); width: 100%; max-width: 420px; }
 .shop-page .nr-pts-use .input-text { flex: 1 1 0; width: 0; min-width: 4rem; text-align: center; font-weight: 600; }
 .nr-pts-use .button { flex: none; gap: 0.35ch; }
-.nr-pts-use .button, .nr-enter .form-row > .button { border-color: var(--color-brand); background: var(--color-brand); color: var(--color-white); }
-.nr-enter .form-row > .button { width: 100%; min-height: 52px; font-size: 1.125rem; }
-.nr-enter .woocommerce-form-login__rememberme { display: flex; align-items: center; min-height: 44px; }
+.nr-pts-use .button, .nr-enter .form-row > .button, .woocommerce-form-login .form-row > .button { border-color: var(--color-brand); background: var(--color-brand); color: var(--color-white); }
+.nr-enter .form-row > .button, .woocommerce-form-login .form-row > .button { width: 100%; min-height: 52px; font-size: 1.125rem; }
+.woocommerce-form-login .woocommerce-form-login__rememberme { display: flex !important; align-items: center; min-height: 44px; }
 .nr-pts-off { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--color-brand); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .nr-join { margin-block-start: var(--space-md); padding: var(--space-2xs) var(--space-md); border-radius: var(--radius-card); background: var(--color-lime-soft); }
 .nr-join-tick { display: flex; align-items: center; gap: var(--space-sm); min-height: 56px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -473,3 +474,77 @@ html:has(.sidebag[open]) body { padding-inline-end: var(--bar, 0px); }
 .woocommerce-EditAccountForm em { font-style: normal; color: var(--color-muted); font-size: var(--text-sm); }
 .nr-no-mail label[for="account_email"] .required { display: none; }
 @media (min-width: 60rem) { .nr-enter { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2xl); } .nr-pts-card { padding: var(--space-lg) var(--space-xl); } }
+
+/* ── অর্ডার ট্র্যাক আর অভিযোগ ── */
+.help { display: grid; gap: var(--space-xl); padding-block-end: var(--section-gap); }
+.help-main { display: grid; gap: var(--space-lg); min-width: 0; }
+.help-form > .btn { width: 100%; min-height: 54px; font-size: 1.125rem; }
+.help-side { align-self: start; display: grid; gap: var(--space-sm); justify-items: start; padding: var(--space-lg); border-radius: 6px 36px; background: var(--color-lime-soft); }
+.help-side h2 { font-size: 1.375rem; }
+.help-side p { line-height: 1.6; }
+.err-all { padding: var(--space-sm) var(--space-md); border-inline-start: 4px solid var(--color-error); background: var(--color-cream); color: var(--color-error); font-weight: 600; line-height: 1.5; }
+.help .sizes .err { margin-block-start: var(--space-2xs); font-weight: 600; color: var(--color-error); }
+.about-order { display: flex; align-items: center; gap: var(--space-xs); margin-block-end: var(--space-md); padding: var(--space-sm) var(--space-md); border-radius: 4px 20px; background: var(--color-lime-soft); font-size: 1.0625rem; }
+.about-order .icon { width: 22px; height: 22px; color: var(--color-brand); }
+.field .note { font-weight: 400; }
+.snaps { position: relative; }
+.snaps .snap-add { display: none; }
+.js .snaps input { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; }
+.snaps-in { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.snaps [data-shots] { display: contents; }
+.js .snaps .snap-add:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: var(--space-2xs); min-height: 76px; margin: 0; padding-inline: var(--space-md); border: 2px dashed var(--color-field-edge); border-radius: 4px 20px; font-weight: 600; cursor: pointer; }
+.snaps .snap-add .icon { width: 22px; height: 22px; color: var(--color-brand); }
+.snaps input:focus-visible ~ .snaps-in .snap-add { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+.snaps button { position: relative; width: 76px; height: 76px; padding: 0; border: 0; background: none; cursor: pointer; }
+.snaps img { display: block; width: 100%; height: 100%; border-radius: 4px 20px; object-fit: cover; }
+.snaps button .icon { position: absolute; inset-block-start: 4px; inset-inline-end: 4px; box-sizing: border-box; width: 26px; height: 26px; padding: 5px; border-radius: 3px 10px; background: var(--color-ink); color: var(--color-white); }
+.track-card { display: grid; gap: var(--space-lg); }
+.track-more { display: grid; gap: var(--space-lg); align-content: start; }
+/* ধাপগুলো একটা ডালের পাতা: যেটুকু হয়েছে সবুজ, এখনকারটা কচি, বাকিগুলো কুঁড়ি */
+.stem { list-style: none; margin: 0; padding: 0; }
+.stem li { position: relative; min-height: 78px; padding: 6px 0 var(--space-md) 68px; }
+.stem li::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 23px; width: 4px; background: var(--color-rule); }
+.stem li:first-child::before { inset-block-start: 24px; }
+.stem li:last-child { min-height: 52px; padding-block-end: 0; }
+.stem li:last-child::before { inset-block-end: auto; height: 24px; }
+.stem .did::before { background: var(--color-brand); }
+.bud { position: absolute; inset-block-start: 0; inset-inline-start: 0; display: grid; place-items: center; width: 50px; height: 50px; box-sizing: border-box; border: 2px solid var(--color-rule); border-radius: 4px 26px; background: var(--color-paper); color: var(--color-muted); }
+.bud .icon { width: 24px; height: 24px; }
+.did .bud { border-color: var(--color-brand); background: var(--color-brand); color: var(--color-white); }
+.now .bud { border-color: var(--color-lime); background: var(--color-lime); color: var(--color-ink); box-shadow: 0 0 0 5px var(--color-lime-soft); }
+.stem b { display: block; font-size: 1.125rem; font-weight: 700; line-height: 1.35; }
+.stem .todo b { font-weight: 400; color: var(--color-muted); }
+.stem small { display: block; font-size: var(--text-md); color: var(--color-muted); }
+.stem p { margin-block-start: var(--space-2xs); line-height: 1.5; }
+.way { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-sm); margin-block-start: var(--space-2xs); }
+.stem .way b { font-size: 1rem; }
+.way code { padding: 2px 10px; border-radius: 6px; background: var(--color-cream); font: inherit; font-weight: 600; letter-spacing: 0.02em; user-select: all; overflow-wrap: anywhere; }
+.halt { padding: var(--space-md); border-radius: 6px 28px; background: var(--color-cream); font-weight: 600; line-height: 1.5; }
+.track-items { list-style: none; margin: 0; padding: 0; border-block-start: 2px solid var(--color-ink); }
+.track-items li { display: flex; justify-content: space-between; gap: var(--space-md); padding-block: var(--space-sm); border-block-end: 1px solid var(--color-rule); line-height: 1.45; }
+.track-items b { flex: none; font-variant-numeric: tabular-nums; }
+.track-items li:last-child { border: 0; font-size: 1.1875rem; font-weight: 700; }
+.track-items li:last-child b { font-weight: 800; }
+.heard { padding: var(--space-md); border-radius: 6px 28px; background: var(--color-cream); line-height: 1.55; }
+.heard p { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs); }
+.heard p + p { display: block; margin-block-start: var(--space-xs); }
+.heard span { padding: 2px 12px; border-radius: 3px 14px; background: var(--color-gold); color: var(--color-ink); font-weight: 600; }
+.heard-done span { background: var(--color-brand); color: var(--color-white); }
+.mine h2 { font-size: 1.125rem; }
+.mine ul { list-style: none; margin: var(--space-xs) 0 0; padding: 0; border-block-start: 1px solid var(--color-rule); }
+.mine a { display: flex; align-items: center; justify-content: space-between; min-height: 52px; border-block-end: 1px solid var(--color-rule); font-size: 1.0625rem; font-weight: 600; text-decoration: none; }
+.mine a:hover { color: var(--color-brand); }
+.help .fold form { padding-block: var(--space-xs) var(--space-md); }
+.ways { padding-block-start: var(--space-lg); }
+@media (min-width: 60rem) {
+  .help { grid-template-columns: minmax(0, 38rem) minmax(0, 23rem); justify-content: space-between; }
+  .help-form > .btn { width: auto; min-width: 15rem; }
+  .help-one { grid-template-columns: minmax(0, 1fr); }
+  .help-one .track-card { grid-template-columns: minmax(0, 30rem) minmax(0, 28rem); justify-content: space-between; gap: var(--space-2xl); }
+  .help-one .fold, .help-one .mine { max-width: 38rem; }
+}
+/* কম্পিউটারে হেডারে ট্র্যাকের লিংক; ফোনে মেনুতে থাকে। মেনু লম্বা হলে উপরের সারিতে জায়গা থাকেই */
+.track-link { display: none; }
+@media (min-width: 60rem) { .track-link { padding-inline: var(--space-sm); } .top-many .track-link { display: inline-flex; } .top-many .find { flex-basis: clamp(280px, calc(100vw - 600px), 560px); } }
+@media (min-width: 78rem) { .track-link { display: inline-flex; } }
+@media (min-width: 60rem) { .woocommerce-account .woocommerce-form-login { max-width: 34rem; } }

@@ -230,5 +230,5 @@ add_action( 'woocommerce_thankyou', function ( $id ) {
 		$text .= '</p><p>' . esc_html( $pre ? nr_t( 'প্রি-অর্ডারের পণ্য ' . nr_pre_when( $pre ) . '।', 'Your pre-order ' . nr_pre_when( $pre ) . '.' ) : nr_t( 'প্রি-অর্ডারের পণ্য এলেই পাঠাব, তারিখ ফোনে জানাব।', 'Your pre-order ships as soon as it arrives. We will call you with the date.' ) );
 	}
 	echo '<div class="next"><h2>এরপর</h2><p>' . $text . '</p>'
-		. '<div class="acts"><a class="btn btn-main" href="' . esc_url( nr_wa( 'আসসালামু আলাইকুম, আমার অর্ডার নম্বর ' . nr_digits( $no ) . '।' ) ) . '">' . nr_known( 'wa' ) . 'অর্ডার নিয়ে কথা বলুন</a><a class="btn btn-line" href="' . esc_url( nr_shop_url() ) . '">আরও দেখুন</a></div></div>'; // phpcs:ignore
+		. '<div class="acts"><a class="btn btn-main" href="' . esc_url( nr_wa( 'আসসালামু আলাইকুম, আমার অর্ডার নম্বর ' . nr_digits( $no ) . '।' ) ) . '">' . nr_known( 'wa' ) . 'অর্ডার নিয়ে কথা বলুন</a>' . ( nr_track_url( $order ) ? '<a class="btn btn-line" href="' . esc_url( nr_track_url( $order ) ) . '">' . nr_icon( 'truck' ) . 'অর্ডার ট্র্যাক</a>' : '' ) . '<a class="btn btn-line" href="' . esc_url( nr_shop_url() ) . '">আরও দেখুন</a></div></div>' . nr_track_keep( $order ); // phpcs:ignore
 }, 5 );

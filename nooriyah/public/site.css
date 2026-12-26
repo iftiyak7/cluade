@@ -38,7 +38,7 @@
 }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { overflow-x: clip; }
-html { scrollbar-color: var(--color-muted) var(--color-paper); scroll-padding-top: calc(var(--banner-height) + 72px); }
+html { scrollbar-color: var(--color-muted) var(--color-paper); scroll-padding-top: calc(var(--stuck, var(--banner-height)) + 72px); }
 body { margin: 0; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-size: 1.0625rem; line-height: 1.6; -webkit-font-smoothing: antialiased; caret-color: var(--color-accent); }
 ::selection { background: color-mix(in oklab, var(--color-accent) 22%, transparent); color: var(--color-ink); }
 :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
@@ -92,6 +92,13 @@ h3 { font-size: var(--text-title); line-height: 1.35; font-weight: 600; }
 /* ── header ───────────────────────────────── */
 .top { position: sticky; top: 0; z-index: var(--z-sticky-nav); background: var(--color-brand); color: var(--color-white); }
 .top :focus-visible, .slide :focus-visible { outline-color: var(--color-white); }
+/* নিচে নামার সময় বারটা সরে যায় (app.js), আর তার নিচে আটকে থাকা জিনিস একই তালে উপরে ওঠে */
+.top-off { --stuck: 0px; }
+.top-off .top { transform: translateY(-100%); }
+@media (prefers-reduced-motion: no-preference) {
+  .top { transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1); }
+  .catbar, .prod-wall { transition: top 300ms cubic-bezier(0.32, 0.72, 0, 1); }
+}
 .top-in { display: flex; align-items: center; gap: var(--space-sm); height: var(--banner-height); }
 .logo { display: block; flex: none; }
 .logo img { height: 48px; width: auto; }
@@ -230,6 +237,7 @@ h3 { font-size: var(--text-title); line-height: 1.35; font-weight: 600; }
 .say-pic { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 4px 24px; background: var(--color-lime-soft); color: var(--color-brand); font-size: 1.625rem; font-weight: 800; text-decoration: none; }
 .say-pic img { width: 48px; height: 52px; object-fit: contain; }
 .say-pic .icon { width: 26px; height: 26px; }
+.say-pic .own { width: 60px; height: 60px; object-fit: cover; border-radius: inherit; }
 
 /* ── order band ───────────────────────────── */
 .order { margin-block: var(--section-gap); }
@@ -272,7 +280,6 @@ h3 { font-size: var(--text-title); line-height: 1.35; font-weight: 600; }
 /* ── bottom bars on phones ────────────────── */
 /* ── পাশের ভাসমান ব্যাগ: ফোনে লোগোর পাতা, কম্পিউটারে মধুর বয়াম ── */
 .jar { --full: 0; position: fixed; z-index: var(--z-sticky); inset-inline-end: 0; inset-block-start: min(45%, 21rem); color: var(--color-white); text-decoration: none; -webkit-tap-highlight-color: transparent; }
-.jar[hidden] { display: none; }
 .jar-glass { position: relative; display: block; }
 .jar-tag { position: relative; display: grid; justify-items: center; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .jar.catch .jar-glass { animation: jar-land 460ms 600ms var(--ease-out); }
@@ -303,8 +310,6 @@ h3 { font-size: var(--text-title); line-height: 1.35; font-weight: 600; }
 @keyframes jar-wave { 0%, 100% { translate: 0; } 50% { translate: -25% 0; } }
 @keyframes jar-land { 0%, 100% { transform: none; } 40% { transform: scale(1.05, 0.94); } }
 @media (hover: hover) { .jar:hover .jar-lid { transform: translate(3px, -5px) rotate(16deg); } }
-@media (max-height: 27rem) { .jar, .jar:not([hidden]) { display: none; } }
-@media print { .jar, .jar:not([hidden]) { display: none; } }
 
 .thumbbar, .buybar { position: fixed; inset-inline: 0; inset-block-end: 0; z-index: var(--z-sticky-nav); min-height: calc(var(--bar-height) + var(--safe)); padding-block-end: var(--safe); background: var(--color-paper); border-block-start: 1px solid var(--color-rule); }
 .thumbbar { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
@@ -321,7 +326,7 @@ h3 { font-size: var(--text-title); line-height: 1.35; font-weight: 600; }
 /* ── page heads, shop ─────────────────────── */
 .page-head { padding-block: var(--space-lg) var(--space-md); }
 .page-head p { margin-block-start: var(--space-2xs); font-size: var(--text-lead); line-height: 1.6; max-width: 60ch; }
-.catbar { position: sticky; top: var(--banner-height); z-index: var(--z-sticky); background: var(--color-paper); border-block-end: 1px solid var(--color-rule); }
+.catbar { position: sticky; top: var(--stuck, var(--banner-height)); z-index: var(--z-sticky); background: var(--color-paper); border-block-end: 1px solid var(--color-rule); }
 .tabs { display: flex; gap: var(--space-xs); overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter)); padding: var(--space-xs) var(--gutter); }
 .tabs::-webkit-scrollbar { display: none; }
 .tab { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding-inline: var(--space-md); border-radius: var(--radius-pill); background: var(--color-wall-leaf); font-weight: 600; white-space: nowrap; text-decoration: none; }
@@ -574,8 +579,7 @@ dialog::backdrop { background: var(--color-scrim); }
 @media (min-width: 60rem) {
   .thumbbar, .buybar { display: none; }
   /* বয়ামটা স্লাইডারের তীর চিহ্নের নিচে */
-  .jar { inset-block-start: 62%; justify-items: center; padding-inline: var(--space-2xs) 6px; }
-  .jar:not([hidden]) { display: grid; }
+  .jar { display: grid; inset-block-start: 62%; justify-items: center; padding-inline: var(--space-2xs) 6px; }
   .jar-leaf { display: none; }
   .jar-lid { position: relative; z-index: var(--z-base); width: 48px; height: 12px; border-radius: 5px 5px 3px 3px; background: linear-gradient(var(--color-lime) 58%, var(--color-lime-deep) 58%); transform-origin: 100% 100%; transition: transform var(--dur-short) var(--ease-out); }
   .jar-glass { min-width: 70px; height: 86px; box-sizing: border-box; border: 2px solid var(--color-brand); border-radius: 15px 15px 11px 11px; background: var(--color-cream-2); box-shadow: 0 8px 18px -6px var(--color-scrim); overflow: clip; }
@@ -651,7 +655,7 @@ dialog::backdrop { background: var(--color-scrim); }
   .crumbs { padding-block: var(--space-xs); }
   .crumbs li:last-child { display: inline-flex; align-items: center; color: var(--color-muted); }
   .prod { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-2xl); align-items: start; }
-  .prod-wall { --stand: 500px; position: sticky; top: calc(var(--banner-height) + var(--space-md)); padding-block-start: var(--space-xl); }
+  .prod-wall { --stand: 500px; position: sticky; top: calc(var(--stuck, var(--banner-height)) + var(--space-md)); padding-block-start: var(--space-xl); }
   .buy { padding-block-start: 0; }
   /* পাশের বয়াম বোতাম বা ফুটারের কিনারা ঢাকে না */
   @media (max-width: 90rem) { .buy { padding-inline-end: 44px; } .foot-in { padding-inline-end: 32px; } }
@@ -682,3 +686,6 @@ dialog::backdrop { background: var(--color-scrim); }
   .facts-bar span { display: block; font-size: var(--text-md); line-height: 1.35; color: var(--color-muted); }
   .row-box .rail { grid-auto-columns: calc((100% - 4 * var(--gap-columns)) / 5); }
 }
+/* আড়াআড়ি ধরা ফোনে আর ছাপানো কাগজে ভাসমান ব্যাগ থাকে না */
+@media (max-height: 27rem) { .jar { display: none; } }
+@media print { .jar { display: none; } }

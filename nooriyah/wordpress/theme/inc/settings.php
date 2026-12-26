@@ -28,7 +28,7 @@ function nr_defaults() {
 	}
 	for ( $i = 1; $i <= NR_REVIEWS; $i++ ) {
 		$x  = nr_known( 'reviews' )[ $i - 1 ] ?? [ 'text' => '', 'who' => '', 'what' => '', 'product' => 0 ];
-		$d += [ "review{$i}_text" => $x['text'], "review{$i}_who" => $x['who'], "review{$i}_what" => $x['what'], "review{$i}_product" => $x['product'] ];
+		$d += [ "review{$i}_text" => $x['text'], "review{$i}_who" => $x['who'], "review{$i}_photo" => '', "review{$i}_what" => $x['what'], "review{$i}_product" => $x['product'] ];
 	}
 	return $d;
 }
@@ -97,9 +97,10 @@ add_action( 'customize_register', function ( $c ) {
 	$c->add_section( 'nr_reviews', [ 'title' => 'হোমের রিভিউ', 'panel' => 'nr', 'description' => 'শুধু আসল ক্রেতার লেখা দিন। লেখা খালি রাখলে সেটা দেখাবে না।' ] );
 	for ( $i = 1; $i <= NR_REVIEWS; $i++ ) {
 		$add( 'nr_reviews', "review{$i}_text", 'রিভিউ ' . nr_digits( $i ), 'textarea' );
-		$add( 'nr_reviews', "review{$i}_who", 'কে লিখেছেন' );
+		$add( 'nr_reviews', "review{$i}_who", 'ক্রেতার নাম' );
+		$add( 'nr_reviews', "review{$i}_photo", 'ক্রেতার দেওয়া ছবি', 'image', 'তার অনুমতি নিয়ে দিন। খালি রাখলে নিচের পণ্যের ছবি আসে।' );
 		$add( 'nr_reviews', "review{$i}_what", 'কোথায়, কবে' );
-		$add( 'nr_reviews', "review{$i}_product", 'কোন পণ্য নিয়ে (ছবি আর লিংক আসবে)', 'product' );
+		$add( 'nr_reviews', "review{$i}_product", 'কোন পণ্য নিয়ে (ছবিতে চাপলে সেখানে যায়)', 'product' );
 	}
 } );
 

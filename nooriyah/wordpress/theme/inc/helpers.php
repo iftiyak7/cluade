@@ -95,6 +95,8 @@ function nr_page( $key ) {
 		'verify'  => [ 'templates/verify.php', [] ],
 		'about'   => [ 'templates/about.php', [ 'about-us', 'about-us-3', 'about' ] ],
 		'contact' => [ 'templates/contact.php', [ 'contact-us', 'contact' ] ],
+		'track'     => [ 'templates/track.php', [] ],
+		'complaint' => [ 'templates/complaint.php', [] ],
 		'returns' => [ '', [ 'refund_returns', 'refund-and-returns-policy', 'returns' ] ],
 		'terms'   => [ '', [ 'terms-and-conditions', 'terms' ] ],
 		'privacy' => [ '', [ 'privacy-policy' ] ],
@@ -122,8 +124,13 @@ function nr_page( $key ) {
 }
 
 /** মেনুর লিংক: [ঠিকানা, নাম, এখন এই পেজে কি না]। যে পেজ নেই সেটা বাদ যায়। */
+/** ট্র্যাক বা অভিযোগের পেজে আছি কি না। এখানে কেনার ডাক আর ভাসমান ব্যাগ দেখাই না, ফর্মের উপরে পড়ত। */
+function nr_on_help() {
+	$ids = array_filter( [ nr_page( 'track' ), nr_page( 'complaint' ) ] );
+	return $ids && is_page( $ids );
+}
 function nr_links( $keys ) {
-	$names = [ 'shop' => 'দোকান', 'verify' => 'যাচাই ও ফেরত', 'about' => 'আমাদের কথা', 'contact' => 'যোগাযোগ', 'returns' => 'ফেরত ও রিফান্ড', 'terms' => 'শর্তাবলী', 'privacy' => 'গোপনীয়তা' ];
+	$names = [ 'shop' => 'দোকান', 'verify' => 'যাচাই ও ফেরত', 'about' => 'আমাদের কথা', 'contact' => 'যোগাযোগ', 'track' => 'অর্ডার ট্র্যাক', 'complaint' => 'অভিযোগ জানান', 'returns' => 'ফেরত ও রিফান্ড', 'terms' => 'শর্তাবলী', 'privacy' => 'গোপনীয়তা' ];
 	$out   = [];
 	foreach ( $keys as $k ) {
 		if ( 'shop' === $k ) {

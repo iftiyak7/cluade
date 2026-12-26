@@ -65,11 +65,7 @@ add_action( 'admin_post_nooriyah', function () {
 	check_admin_referer( 'nooriyah' );
 	$do = sanitize_key( $_POST['do'] ?? '' );
 	if ( 'pages' === $do ) {
-		foreach ( [ 'verify' => [ 'যাচাই ও ফেরত', 'jachai' ], 'about' => [ 'আমাদের কথা', 'amader-kotha' ], 'contact' => [ 'যোগাযোগ', 'jogajog' ] ] as $k => $x ) {
-			if ( ! nr_template_page( $k ) ) {
-				wp_insert_post( [ 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => $x[0], 'post_name' => $x[1], 'page_template' => "templates/$k.php" ] );
-			}
-		}
+		nr_make_pages( array_keys( nr_made_pages() ) );
 	} elseif ( 'fresh' === $do && function_exists( 'nr_forget_catalog' ) ) {
 		nr_forget_catalog();
 	} elseif ( 'english' === $do ) {
@@ -114,6 +110,24 @@ add_action( 'admin_post_nooriyah', function () {
 	}
 	wp_safe_redirect( admin_url( 'themes.php?page=nooriyah&done=' . ( $wrong ? 'wrong' : $do ) ) );
 	exit;
+} );
+/** থিমের নিজের পেজগুলো: নাম আর ঠিকানা। */
+function nr_made_pages() {
+	return [ 'verify' => [ 'যাচাই ও ফেরত', 'jachai' ], 'about' => [ 'আমাদের কথা', 'amader-kotha' ], 'contact' => [ 'যোগাযোগ', 'jogajog' ], 'track' => [ 'অর্ডার ট্র্যাক', 'track-order' ], 'complaint' => [ 'অভিযোগ জানান', 'complaint' ] ];
+}
+function nr_make_pages( $keys ) {
+	foreach ( array_intersect_key( nr_made_pages(), array_flip( $keys ) ) as $k => $x ) {
+		if ( ! nr_template_page( $k ) ) {
+			wp_insert_post( [ 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => $x[0], 'post_name' => $x[1], 'page_template' => "templates/$k.php", 'comment_status' => 'closed' ] );
+		}
+	}
+}
+// ট্র্যাক আর অভিযোগের পেজ দুটো থিম বসানোর পরে একবার নিজে থেকেই তৈরি হয়। পরে মুছে দিলে আর ফিরে আসে না।
+add_action( 'admin_init', function () {
+	if ( class_exists( 'WooCommerce' ) && ! wp_doing_ajax() && ! get_option( 'nooriyah_help_pages' ) && current_user_can( 'publish_pages' ) && current_user_can( 'edit_theme_options' ) ) {
+		update_option( 'nooriyah_help_pages', 1, false );
+		nr_make_pages( [ 'track', 'complaint' ] );
+	}
 } );
 function nr_template_page( $key ) {
 	$ids = get_posts( [ 'post_type' => 'page', 'post_status' => 'publish', 'numberposts' => 1, 'fields' => 'ids', 'meta_key' => '_wp_page_template', 'meta_value' => "templates/$key.php" ] );
@@ -228,10 +242,29 @@ function nr_setup_page() {
 		$row( 'info', 'তাক ছাড়া পণ্য', esc_html( implode( ', ', array_slice( wp_list_pluck( $none, 'name' ), 0, 8 ) ) ) . '। এগুলোতে একটা category দিন, না দিলে দোকানের শেষে "অন্যান্য"-তে থাকে।' );
 	}
 	$row( get_option( 'permalink_structure' ) ? 'yes' : 'todo', 'পেজের ঠিকানা', get_option( 'permalink_structure' ) ? 'আগের লিংকগুলোই চলছে, থিম কোনো লিংক বদলায় না।' : $link( 'options-permalink.php', 'Settings > Permalinks' ) . ' থেকে "Post name" বেছে নিন।' );
-	$missing = array_filter( [ 'verify' => 'যাচাই ও ফেরত', 'about' => 'আমাদের কথা', 'contact' => 'যোগাযোগ' ], function ( $k ) {
+	$missing = array_filter( wp_list_pluck( nr_made_pages(), 0 ), function ( $k ) {
 		return ! nr_template_page( $k );
 	}, ARRAY_FILTER_USE_KEY );
-	$row( $missing ? 'todo' : 'yes', 'নতুন তিনটা পেজ', $missing ? 'বাকি: ' . esc_html( implode( ', ', $missing ) ) . '। নিচের বোতামে তৈরি হয়ে মেনুতে চলে আসবে। আপনার আগের পেজে হাত পড়বে না।' : 'আছে, মেনুতেও দেখাচ্ছে।' );
+	$row( $missing ? 'todo' : 'yes', 'থিমের নিজের পেজ', $missing ? 'বাকি: ' . esc_html( implode( ', ', $missing ) ) . '। নিচের বোতামে তৈরি হয়ে মেনুতে চলে আসবে। আপনার আগের পেজে হাত পড়বে না।' : 'যাচাই ও ফেরত, আমাদের কথা, যোগাযোগ, অর্ডার ট্র্যাক আর অভিযোগ, সবই আছে।' );
+	if ( nr_page( 'track' ) ) {
+		$row( 'yes', 'অর্ডার ট্র্যাক', '<a href="' . esc_url( get_permalink( nr_page( 'track' ) ) ) . '">পেজটা দেখুন</a>। অর্ডার কুরিয়ারে দিলে ' . $link( 'admin.php?page=wc-orders', 'WooCommerce > Orders' ) . '-এ অর্ডারটা খুলে ডান পাশের "ট্র্যাকিং" বাক্সে ধাপ বদলে দিন, না বদলালে ক্রেতা "অর্ডার পেয়েছি"-ই দেখবেন। কয়েকটা একসাথে বদলাতে তালিকার Bulk actions।' );
+	}
+	if ( nr_page( 'complaint' ) ) {
+		$row( 'yes', 'অভিযোগ', '<a href="' . esc_url( get_permalink( nr_page( 'complaint' ) ) ) . '">পেজটা দেখুন</a>। ক্রেতারা যা পাঠান তা বাঁ পাশের ' . $link( 'edit.php?post_type=nr_complaint', 'অভিযোগ' ) . ' মেনুতে জমা হয়, আর নতুন অর্ডারের ই-মেইলেও খবর যায়।' );
+	}
+	// দোকানে আগে থেকেই এমন পেজ থাকতে পারে। সেগুলোয় হাত দিই না, শুধু জানাই
+	$old = [];
+	foreach ( [ 'track' => [ 'track-order', 'order-tracking' ], 'complaint' => [ 'complaint' ] ] as $k => $slugs ) {
+		foreach ( nr_page( $k ) ? $slugs : [] as $slug ) {
+			$p = get_page_by_path( $slug );
+			if ( $p && 'publish' === $p->post_status && $p->ID !== nr_page( $k ) ) {
+				$old[] = '<a href="' . esc_url( get_edit_post_link( $p ) ) . '">' . esc_html( $p->post_title ) . '</a> (/' . esc_html( $slug ) . '/)';
+			}
+		}
+	}
+	if ( $old ) {
+		$row( 'info', 'আগের ট্র্যাক আর অভিযোগের পেজ', implode( ', ', $old ) . ' এখনো আছে। মেনু আর ফুটারে নতুন পেজগুলোই দেখায়। আগেরগুলো আর না লাগলে Draft করে দিন, তখন সেগুলোর পুরোনো লিংক নিজে থেকেই নতুন পেজে যাবে।' );
+	}
 	foreach ( [ 'cart' => 'ব্যাগ', 'checkout' => 'চেকআউট' ] as $k => $name ) {
 		$p = get_post( wc_get_page_id( $k ) );
 		if ( ! $p || 'publish' !== $p->post_status ) {
@@ -349,7 +382,7 @@ function nr_setup_page() {
 	}
 	echo '</tbody></table>';
 	if ( $missing ) {
-		$form( 'pages', 'পেজ তিনটা তৈরি করুন', 'button button-primary' );
+		$form( 'pages', 'বাকি পেজ তৈরি করুন', 'button button-primary' );
 	}
 	echo '<a class="button" style="margin:0 8px 8px 0" href="' . esc_url( admin_url( 'customize.php?autofocus[panel]=nr' ) ) . '">' . ( $home ? 'ফোন, ঠিকানা বদলান' : 'ফোন, স্লাইড, রিভিউ বদলান' ) . '</a>';
 	$form( 'fresh', 'দোকানের তালিকা নতুন করুন' );
@@ -362,6 +395,9 @@ function nr_setup_page() {
 		'পণ্যের English নাম আর লেখা' => 'Products > পণ্য > Product data-তে "NOORIYAH" ট্যাব।',
 		'বাকি English লেখা' => 'এই পেজের "English ভার্সন" অংশে।',
 		'প্রি-অর্ডার' => 'Products > পণ্য > Product data-তে "NOORIYAH" ট্যাব: টিক দিন আর তারিখ বসান।',
+		'রিভিউর নাম আর ছবি' => $home ? 'Elementor-এ "Home" পেজ > "ক্রেতার রিভিউ" অংশে চাপুন > একটা রিভিউ খুলুন: নাম, ছবি, লেখা সব সেখানে। Add Item চাপলে নতুন রিভিউ।' : 'Appearance > Customize > NOORIYAH > হোমের রিভিউ।',
+		'অর্ডার কোন ধাপে' => 'WooCommerce > Orders > অর্ডার খুলুন > ডান পাশের "ট্র্যাকিং"।',
+		'অভিযোগ' => 'বাঁ পাশের "অভিযোগ" মেনু। উত্তর লিখলে ক্রেতা তার লিংকে দেখেন।',
 		'bKash নম্বর' => 'WooCommerce > Settings > Payments > bKash।',
 		'"বেশি বিক্রি হচ্ছে"' => 'নিজে থেকেই: যেগুলো সত্যিই বেশি বিক্রি হয়েছে।',
 		'ডেলিভারি চার্জ' => 'WooCommerce > Settings > Shipping। পেজের লেখাটা Customize-এ।',

@@ -119,3 +119,38 @@ NOORIYAH যশোরের একটি খাদ্যপণ্যের ব�
 
 // ── খোঁজা
 খুঁজছি… = Searching…
+
+// ── অর্ডার ট্র্যাক আর অভিযোগ
+অর্ডার ট্র্যাক = Track order
+অভিযোগ জানান = Make a complaint
+অর্ডার নম্বর আর যে মোবাইল নম্বরে অর্ডার করেছেন, দুটো লিখুন। = Write your order number and the mobile number you ordered with.
+অর্ডার নম্বর = Order number
+কোথায় আছে দেখুন = See where it is
+অন্য অর্ডার দেখুন = Look up another order
+নম্বর মনে নেই? = Forgot the number?
+যে মোবাইল নম্বরে অর্ডার করেছেন সেটা WhatsApp-এ লিখে দিন, খুঁজে বলে দেব। = Send us the mobile number you ordered with on WhatsApp and we will find it.
+WhatsApp করুন = Message on WhatsApp
+আসসালামু আলাইকুম, আমার অর্ডারটা কোথায় আছে জানতে চাই। মোবাইল নম্বর: = Assalamu alaikum, I want to know where my order is. Mobile number:
+আসসালামু আলাইকুম, একটা অভিযোগ আছে। = Assalamu alaikum, I have a complaint.
+অভিযোগ পেয়েছি = We have your complaint
+আপনার অভিযোগ = Your complaint
+আপনার আগের অভিযোগ = Your earlier complaints
+২৪ ঘণ্টার মধ্যে দেখে ফোন বা WhatsApp-এ জানাব। এই পেজেও দেখতে পাবেন। = We will look into it and call or message you within 24 hours. You can also check this page.
+২৪ ঘণ্টার মধ্যে দেখে জানাই। দোষ আমাদের হলে কুরিয়ার খরচও আমাদের। = We get back to you within 24 hours. If it is our fault, we pay the courier too.
+প্যাকেট খোলার ভিডিও থাকলে WhatsApp-এ পাঠান, তাতে তাড়াতাড়ি মেটে। = If you have a video of opening the parcel, send it on WhatsApp. It gets settled faster.
+ভিডিও পাঠান = Send the video
+কী হয়েছে? = What happened?
+ভাঙা, ফাটা বা লিক = Broken or leaking
+কম এসেছে = Something is missing
+মান ঠিক লাগছে না = Quality is not right
+আসতে দেরি হচ্ছে = It is late
+টাকা বা ফেরত = Money or refund
+অন্য কিছু = Something else
+একটু খুলে লিখুন = Tell us a little more
+ছবি = Photos
+(থাকলে, ৩টা পর্যন্ত) = (if you have any, up to 3)
+(মনে থাকলে) = (if you remember it)
+অভিযোগ পাঠান = Send complaint
+কথা বলতে চান? = Want to talk?
+কী হলে ফেরত পাবেন = What we refund
+ছবি দিন = Add photos

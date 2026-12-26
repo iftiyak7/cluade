@@ -142,10 +142,10 @@ function nr_order_column( $cols ) {
 	foreach ( $cols as $k => $v ) {
 		$out[ $k ] = $v;
 		if ( 'order_status' === $k ) {
-			$out['nr_marks'] = 'প্রি-অর্ডার, bKash';
+			$out['nr_marks'] = 'প্রি-অর্ডার, bKash, ট্র্যাকিং';
 		}
 	}
-	return $out + [ 'nr_marks' => 'প্রি-অর্ডার, bKash' ];
+	return $out + [ 'nr_marks' => 'প্রি-অর্ডার, bKash, ট্র্যাকিং' ];
 }
 function nr_order_marks( $col, $order ) {
 	$order = 'nr_marks' === $col ? wc_get_order( $order ) : null;
@@ -159,6 +159,10 @@ function nr_order_marks( $col, $order ) {
 	}
 	if ( 'nooriyah_bkash' === $order->get_payment_method() ) {
 		$out[] = 'bKash <code>' . esc_html( $order->get_transaction_id() ) . '</code>' . ( $order->has_status( 'on-hold' ) ? '<br><span style="color:#b45309">মিলিয়ে দেখা বাকি</span>' : '' );
+	}
+	$step = nr_step( $order );
+	if ( in_array( $step, [ 'sure', 'sent' ], true ) && $order->has_status( 'processing' ) ) {
+		$out[] = '<span style="color:#09784e">' . esc_html( nr_step_names()[ $step ] ) . '</span>';
 	}
 	echo implode( '<br>', $out ); // phpcs:ignore
 }

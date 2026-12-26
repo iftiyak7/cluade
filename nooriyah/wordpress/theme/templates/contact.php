@@ -12,7 +12,18 @@ $fb = nr_opt( 'facebook' );
 	<?php if ( $fb ) : ?>
 	<div><dt>Facebook</dt><dd><a href="<?php echo esc_url( $fb ); ?>"><?php echo esc_html( preg_replace( '#^https?://(www\.)?#', '', untrailingslashit( $fb ) ) ); ?></a></dd></div>
 	<?php endif; ?>
-</dl></section>
+</dl>
+<?php
+$nr_ways = nr_links( [ 'track', 'complaint' ] );
+if ( $nr_ways ) {
+	echo '<div class="acts ways">';
+	foreach ( $nr_ways as $i => $l ) {
+		echo '<a class="btn ' . ( $i ? 'btn-line' : 'btn-main' ) . '" href="' . esc_url( $l[0] ) . '">' . nr_icon( $i ? 'shield' : 'truck' ) . esc_html( $l[1] ) . '</a>'; // phpcs:ignore
+	}
+	echo '</div>';
+}
+?>
+</section>
 <?php
 get_template_part( 'templates/extra' );
 get_footer();
