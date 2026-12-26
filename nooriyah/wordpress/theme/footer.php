@@ -93,7 +93,7 @@ $nr_help[] = [ nr_wa( 'আসসালামু আলাইকুম, একট
 </nav>
 <?php endif; ?>
 <?php if ( function_exists( 'is_cart' ) && ! is_cart() && ! is_checkout() && ! is_account_page() ) : ?>
-<a class="jar" href="<?php echo esc_url( nr_cart_url() ); ?>" data-bag-link data-jar><?php echo nr_known( 'jar' ); // phpcs:ignore ?></a>
+<a class="jar" href="<?php echo esc_url( nr_cart_url() ); ?>" data-bag-link data-jar hidden><?php echo nr_known( 'jar' ); // phpcs:ignore ?></a>
 <?php endif; ?>
 <?php if ( function_exists( 'nr_side_here' ) && nr_side_here() ) : ?>
 <dialog class="sidebag" id="sidebag" aria-labelledby="bag-h"<?php echo nr_opt( 'side_open' ) ? ' data-auto' : ''; ?>>

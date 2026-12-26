@@ -23,9 +23,8 @@
   --color-ink: oklch(24% 0.05 160); --color-ink-2: oklch(36% 0.05 160); --color-muted: oklch(44% 0.035 160);
   --color-rule: oklch(88% 0.025 145); --color-field-edge: oklch(58% 0.045 155);
   --color-accent: var(--color-brand); --color-accent-deep: oklch(41% 0.095 160); --color-accent-ink: var(--color-white); --color-focus: oklch(38% 0.1 160);
-  --color-lime-deep: oklch(71% 0.18 127); --color-lime-soft: oklch(94.5% 0.06 124); --color-on-lime-rule: oklch(63% 0.14 130);
+  --color-lime-soft: oklch(94.5% 0.06 124); --color-on-lime-rule: oklch(63% 0.14 130);
   --color-deep: var(--color-brand); --color-on-deep: var(--color-white); --color-on-deep-2: oklch(96% 0.03 135); --color-deep-rule: oklch(68% 0.12 150);
-  --color-shelf: oklch(32% 0.075 160);
   /* ক্রিম আর সোনালি NOORIYAH-এর নিজের ব্যানার থেকে নেওয়া */
   --color-cream: oklch(95.5% 0.03 88); --color-cream-2: oklch(98.5% 0.012 88); --color-gold: oklch(84% 0.13 82);
   --color-wall-leaf: oklch(94.5% 0.06 124);
@@ -265,33 +264,27 @@ h3 { font-size: var(--text-title); line-height: 1.35; font-weight: 600; }
 .foot address span { min-width: 0; overflow-wrap: anywhere; }
 .foot address .icon { flex: none; width: 22px; height: 22px; color: var(--color-lime); }
 .foot :is(.foot-col, address) a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.foot small, .foot address > :last-child { padding-inline-end: 76px; }
+/* পাশের ছোট ব্যাগ পেজের শেষে কোনো লেখার ওপর পড়ে না */
+@media (max-width: 59.99rem) { .foot-in { padding-inline-end: 24px; } .foot-brand { margin-inline-end: -24px; } .foot address > * { padding-inline-end: 48px; } }
 .foot small { display: block; padding-block-start: var(--space-md); font-size: var(--text-sm); color: var(--color-on-deep-2); }
 
 /* ── bottom bars on phones ────────────────── */
-/* ── পাশের বয়াম: ভাসমান ব্যাগ ─────────────── */
-.jar { --full: 0; position: fixed; z-index: var(--z-sticky); inset-inline-end: 0; inset-block-end: calc(var(--bar-height) + var(--safe)); display: grid; justify-items: center; padding-inline: var(--space-2xs) 6px; color: var(--color-white); text-decoration: none; -webkit-tap-highlight-color: transparent; }
-/* ফোনে নিচের বারটাই বয়ামের তাক। পণ্যের পেজে বারটা একটু উঁচু। */
-body:has(.buybar) .jar { --bar-height: 72px; }
-@media (max-height: 37.5rem) { .jar { transform: scale(0.82); transform-origin: 100% 100%; } }
-.jar-lid { position: relative; z-index: var(--z-base); width: 48px; height: 12px; border-radius: 5px 5px 3px 3px; background: linear-gradient(var(--color-lime) 58%, var(--color-lime-deep) 58%); transform-origin: 100% 100%; transition: transform var(--dur-short) var(--ease-out); }
-.jar-glass { position: relative; display: block; min-width: 70px; height: 86px; box-sizing: border-box; border: 2px solid var(--color-brand); border-radius: 15px 15px 11px 11px; background: var(--color-cream-2); box-shadow: 0 8px 18px -6px var(--color-scrim); overflow: clip; }
-.jar-honey { position: absolute; inset-block-end: 0; inset-inline-start: 0; width: 200%; height: 100%; fill: var(--color-gold); transform: translateY(calc(100% - var(--full) * 1%)); transition: transform 700ms var(--ease-out); }
-.jar-tag { position: relative; display: grid; justify-items: center; gap: 1px; margin-block-start: 17px; padding: 5px 5px 4px; background: var(--color-brand); box-shadow: 0 -2px 0 var(--color-lime), 0 2px 0 var(--color-lime); text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.jar-n { display: inline-flex; align-items: center; gap: 3px; font-size: 0.875rem; font-weight: 600; line-height: 1.25; }
-.jar-n .icon { width: 16px; height: 16px; }
-.jar-tag b { font-size: 1.0625rem; font-weight: 800; line-height: 1.2; }
-.jar-shelf { justify-self: end; width: calc(100% + 6px); height: 6px; margin-inline-end: -6px; border-radius: 3px 0 0 3px; background: var(--color-shelf); }
-.jar.catch .jar-lid { animation: jar-lid 1s var(--ease-out); }
-.jar.catch .jar-honey { transition-delay: var(--late, 560ms); animation: jar-wave 1100ms 560ms var(--ease-in-out); }
+/* ── পাশের ছোট ব্যাগ ──────────────────────── */
+.jar { position: fixed; z-index: var(--z-sticky); inset-inline-end: 0; inset-block-start: 45%; color: var(--color-white); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.jar[hidden] { display: none; }
+.jar-glass { display: grid; min-width: 56px; border-radius: 18px 0 0 6px; background: var(--color-brand); box-shadow: 0 0 0 1.5px var(--color-white), 0 6px 16px -2px var(--color-scrim); text-align: center; white-space: nowrap; font-size: 0.875rem; line-height: 1.25; font-variant-numeric: tabular-nums; overflow: clip; transform-origin: 100% 50%; }
+.jar-n { display: flex; align-items: center; justify-content: center; gap: 3px; padding: 7px 6px 8px; font-weight: 600; }
+.jar-n .icon { width: 17px; height: 17px; }
+.jar-sum { position: relative; padding: 2px 6px 6px; color: var(--color-ink); }
+.jar-sum b { position: relative; font-weight: 800; }
+.jar-honey { position: absolute; inset-block: -5px 0; inset-inline-start: 0; width: 200%; height: calc(100% + 5px); fill: var(--color-gold); }
+.jar.catch .jar-honey { animation: jar-wave 1100ms 560ms var(--ease-in-out); }
 .jar.catch .jar-glass { animation: jar-land 460ms 600ms var(--ease-out); }
 /* যে ছবিটা সরু হয়ে ব্যাগে ঢোকে: ফালিগুলোর মাপ আর জায়গা script দেয় */
 .fly { position: fixed; inset: 0; z-index: var(--z-modal); pointer-events: none; }
 .fly * { position: absolute; max-width: none; overflow: hidden; transform-origin: 0 0; }
-@keyframes jar-lid { 0%, 100% { transform: none; } 20%, 72% { transform: translate(5px, -12px) rotate(38deg); } }
 @keyframes jar-wave { 0%, 100% { translate: 0; } 50% { translate: -25% 0; } }
-@keyframes jar-land { 0%, 100% { transform: none; } 40% { transform: scale(1.05, 0.94); } }
-@media (hover: hover) { .jar:hover .jar-lid { transform: translate(3px, -5px) rotate(16deg); } }
+@keyframes jar-land { 0%, 100% { transform: none; } 40% { transform: scale(1.12); } }
 @media (max-height: 27rem) { .jar { display: none; } }
 @media print { .jar { display: none; } }
 
@@ -562,8 +555,8 @@ dialog::backdrop { background: var(--color-scrim); }
 /* ── desktop ──────────────────────────────── */
 @media (min-width: 60rem) {
   .thumbbar, .buybar { display: none; }
-  .jar { inset-block: calc(50% - 54px) auto; }
-  .foot small, .foot address > :last-child { padding-inline-end: 0; }
+  /* স্লাইডারের তীর চিহ্নের নিচে */
+  .jar { inset-block-start: 62%; }
   .btn { min-height: 52px; padding-inline: var(--space-lg); font-size: 1.125rem; }
   .top-in { gap: var(--space-lg); }
   .logo img { height: 60px; }

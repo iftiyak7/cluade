@@ -238,10 +238,11 @@
   /** চাপার সাথে সাথেই ছবি রওনা দেয়, server-এর উত্তরের জন্য বসে থাকে না। ছবি নামার পরেও উত্তর না এলে ব্যাগটা Mac-এর Dock-এর মতো লাফায়। */
   const launch = (b) => {
     const inside = side?.open && side.contains(b);
+    if (jar && !inside) jar.hidden = false;
     b.nest = inside ? $('[data-bag-n]:not([hidden])', side) || $('h2', side) : nest();
     b.flight = dropIn(b, b.nest, inside ? side : document.body).then(() => b.nest?.classList.toggle('hop', b.classList.contains('loading')));
   };
-  /** রাখা হলে পাশের ব্যাগ খোলে, আর খোলা থাকলে নতুন লাইনটা দেখায়। */
+  /** ব্যাগ খোলা থাকলে নতুন লাইনটা দেখায়। বন্ধ থাকলে নিজে খোলে না, সেটিংয়ে চালু করলে তবেই খোলে। */
   const show = (b, id) => { if (bag?.auto || side?.contains(b)) setTimeout(() => bag.open(id, b.nest)); };
   count();
   addEventListener('pageshow', (e) => { if (e.persisted) count(); });

@@ -190,7 +190,7 @@ ${bar || `<nav class="thumbbar" aria-label="দ্রুত মেনু">
   <a href="${esc(wa('আসসালামু আলাইকুম, একটা কথা জানতে চাই।'))}">${waIcon}WhatsApp</a>
   <button type="button" data-open="menu">${icon('menu')}মেনু</button>
 </nav>`}
-${file === 'bag.html' ? '' : `<a class="jar" href="bag.html" data-bag-link data-jar>${JAR}</a>
+${file === 'bag.html' ? '' : `<a class="jar" href="bag.html" data-bag-link data-jar hidden>${JAR}</a>
 `}<dialog class="search" id="search" aria-label="পণ্য খুঁজুন">
   <form class="search-top" id="search-form">
     <input id="q" type="search" autocomplete="off" enterkeyhint="search" aria-label="পণ্যের নাম" placeholder="মধু, tel, chia…">

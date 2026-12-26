@@ -297,7 +297,7 @@ html:not(.js) .orderbar { display: none; }
 @media (max-width: 47.99rem) {
   #moderncart-floating-cart, .moderncart-floating-cart, .chaty .chaty-widget { margin-block-end: calc(64px + env(safe-area-inset-bottom, 0px)) !important; }
 }
-/* পুরোনো সাইটের Code Snippet-এর ভাসমান কার্ট: এখন ওই জায়গায় বয়ামটা আছে, দুটো একসাথে দেখায় না */
+/* পুরোনো সাইটের Code Snippet-এর ভাসমান কার্ট: এখন ওই জায়গায় থিমের নিজেরটা আছে, দুটো একসাথে দেখায় না */
 .nr-side-cart { display: none !important; }
 
 /* ── পাশের ব্যাগ ──────────────────────────── */
@@ -380,7 +380,7 @@ html:has(.sidebag[open]) body { padding-inline-end: var(--bar, 0px); }
   .bag-scroll { overflow: visible; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* Mac-এ app যেমন তার icon থেকে বড় হয়ে খোলে: ব্যাগ খোলে বয়াম থেকে, বন্ধ হলে বয়ামেই ফেরে */
+  /* Mac-এ app যেমন তার icon থেকে বড় হয়ে খোলে: বড় ব্যাগ খোলে পাশের ছোট ব্যাগ থেকে, বন্ধ হলে সেখানেই ফেরে */
   .sidebag { --t: 260ms; transform-origin: calc(100% - var(--from-x, 36px)) var(--from-y, 50%); transform: scale(0.08, 0.05); opacity: 0; transition: transform var(--t) var(--ease-in), opacity var(--t) var(--ease-in), overlay var(--t) allow-discrete, display var(--t) allow-discrete; }
   .sidebag[open] { --t: 500ms; transform: none; opacity: 1; transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1), linear; transition-duration: var(--t), 140ms, var(--t), var(--t); }
   .sidebag::backdrop { opacity: 0; transition: opacity var(--dur-short) linear, overlay var(--dur-short) allow-discrete, display var(--dur-short) allow-discrete; }
@@ -389,8 +389,7 @@ html:has(.sidebag[open]) body { padding-inline-end: var(--bar, 0px); }
     .sidebag[open] { transform: scale(0.08, 0.05); opacity: 0; }
     .sidebag[open]::backdrop { opacity: 0; }
   }
-  .jar { --late: 0ms; }
-  .jar.hop > :not(.jar-shelf), [data-bag-link].hop > .icon, .bag-n.hop { animation: hop 600ms infinite; }
+  .jar.hop > .jar-glass, [data-bag-link].hop > .icon, .bag-n.hop { animation: hop 600ms infinite; }
   .jar.hop { animation: none; }
   .road-line i, .road-run { transition: transform 900ms 200ms var(--ease-in-out); }
   .road .got i { animation: got 520ms 900ms var(--ease-out) backwards; }

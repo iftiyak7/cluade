@@ -45,7 +45,7 @@ add_action( 'wp_loaded', function () {
 	// phpcs:enable
 }, 15 );
 
-/** ব্যাগের গোনা আর মোট দাম (পাশের বয়ামে দেখায়)। */
+/** ব্যাগের গোনা আর মোট দাম (পাশের ছোট ব্যাগে দেখায়)। */
 function nr_count_html() {
 	$n   = WC()->cart ? WC()->cart->get_cart_contents_count() : 0;
 	$sum = WC()->cart ? round( (float) WC()->cart->get_displayed_subtotal() ) : 0;

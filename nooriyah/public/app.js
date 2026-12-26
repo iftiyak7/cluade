@@ -57,17 +57,17 @@
   const say = (text) => { const s = $('#say'); if (s) { s.textContent = ''; requestAnimationFrame(() => { s.textContent = text; }); } };
 
   // @shared jar: WordPress থিমও এই অংশটা নেয়
-  // ── পাশের বয়াম: ব্যাগে যত পণ্য তত মধু। সবসময় এক জায়গায় থাকে ──
+  // ── পাশের ছোট ব্যাগ: কয়টা আর কত টাকা। সবসময় এক জায়গায় থাকে, ব্যাগ খালি হলে থাকে না ──
   const jar = $('[data-jar]');
   const paintJar = (n, sum) => {
     if (!jar) return;
-    $('[data-jar-n]', jar).textContent = n ? t(`${bn(n)}টি`, `${n} item${n > 1 ? 's' : ''}`) : t('ব্যাগ', 'Cart');
+    $('[data-jar-n]', jar).textContent = n ? t(`${bn(n)}টি`, `${n}`) : t('ব্যাগ', 'Cart');
     $('[data-jar-sum]', jar).textContent = n ? (sum ? taka(sum) : t('দেখুন', 'View')) : t('খালি', 'Empty');
-    jar.style.setProperty('--full', n ? Math.min(94, 26 + n * 12) : 0);
+    jar.hidden = !n;
   };
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const onScreen = (x) => { const r = x?.getBoundingClientRect(); return !!r?.width && r.bottom > 0 && r.top < innerHeight; };
-  /** ব্যাগটা এখন পর্দার কোথায়: বয়াম, সেটা না থাকলে উপরের বা নিচের বারের ব্যাগ। */
+  /** ব্যাগটা এখন পর্দার কোথায়: পাশের ব্যাগ, সেটা না থাকলে উপরের বা নিচের বারের ব্যাগ। */
   const nest = () => [jar, ...$$('[data-bag-link]')].find(onScreen);
   /**
    * পণ্যের ছবি Mac-এর জানালার মতো সরু হয়ে ব্যাগে ঢোকে। ছবিটা ফালি ফালি: ব্যাগের দিকের ফালি আগে যায়, বাকিরা পেছনে টান খেয়ে আসে।
@@ -83,10 +83,10 @@
     // ছবিটা পর্দার বাইরে থাকলে (নিচের বার থেকে রাখলে) বোতামের জায়গা থেকেই ছোট হয়ে শুরু
     const start = [tile, from, $('[data-buy-now]')].find(onScreen) || from;
     const k = Math.min(1, (start === tile ? 340 : 120) / Math.max(a.width, a.height));
-    const s = start.getBoundingClientRect(); const z = (into === jar ? $('.jar-glass', jar) : into).getBoundingClientRect();
+    const s = start.getBoundingClientRect(); const z = into.getBoundingClientRect();
     const w = a.width * k; const h = a.height * k;
     const x = s.left + (s.width - w) / 2; const y = start === tile ? s.top + (s.height - h) / 2 : Math.min(s.top + (s.height - h) / 2, innerHeight - h - 8);
-    const tx = z.left + z.width / 2; const ty = into === jar ? z.top + 6 : z.top + z.height / 2;
+    const tx = z.left + z.width / 2; const ty = z.top + z.height / 2;
     const tall = Math.abs(ty - y - h / 2) > Math.abs(tx - x - w / 2);
     // যেদিকে যাচ্ছে সেদিকের শুরু, লম্বা আর শেষ, তারপর তার আড়াআড়ি
     const [a0, long, a1, b0, wide, b1] = tall ? [y, h, ty, x, w, tx] : [x, w, tx, y, h, ty];
