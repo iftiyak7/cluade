@@ -154,6 +154,13 @@ function nr_menu_links( $where, $keys ) {
 	}
 	return $links ?: nr_links( $keys );
 }
+/** দোকানের নিজের উপরের মেনুতে এই লিংকটা আছে কি না, থাকলে থিম আর দেখায় না। English পেজে ঠিকানা /en/ দিয়েও হতে পারে। */
+function nr_in_menu( $url ) {
+	$same = function ( $u ) {
+		return untrailingslashit( function_exists( 'nr_en_url' ) && nr_en() ? nr_en_url( $u ) : $u );
+	};
+	return in_array( $same( $url ), array_map( $same, array_column( nr_menu_links( 'primary', [] ), 0 ) ), true );
+}
 function nr_menu( $where, $keys, $tail = '' ) {
 	$html = '';
 	foreach ( nr_menu_links( $where, $keys ) as list( $url, $name, $here ) ) {

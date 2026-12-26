@@ -14,7 +14,7 @@
 		<a class="logo" href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="NOORIYAH, হোমে যান"><?php echo nr_img( 'logo-white' ); // phpcs:ignore ?></a>
 		<a class="find" href="<?php echo esc_url( nr_shop_url() ); ?>" role="button" data-open="search"><?php echo nr_icon( 'search' ); // phpcs:ignore ?><span>মধু, তেল, গুড় খুঁজুন</span></a>
 		<nav aria-label="প্রধান মেনু"><?php echo $nr_nav; // phpcs:ignore ?></nav>
-		<?php if ( nr_page( 'track' ) && false === strpos( $nr_nav, (string) get_permalink( nr_page( 'track' ) ) ) ) : ?>
+		<?php if ( nr_page( 'track' ) && ! nr_in_menu( (string) get_permalink( nr_page( 'track' ) ) ) ) : ?>
 		<a class="tool track-link" href="<?php echo esc_url( get_permalink( nr_page( 'track' ) ) ); ?>"><?php echo nr_icon( 'truck' ); // phpcs:ignore ?><span class="txt">অর্ডার ট্র্যাক</span></a>
 		<?php endif; ?>
 		<?php echo nr_lang_link( 'tool lang' ); // phpcs:ignore ?>

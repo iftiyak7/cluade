@@ -119,13 +119,16 @@ $nr_help[] = [ nr_wa( 'আসসালামু আলাইকুম, একট
 <dialog class="menu" id="menu" aria-label="মেনু">
 	<div class="search-top"><b>মেনু</b><button class="tool" type="button" data-close aria-label="বন্ধ করুন"><?php echo nr_icon( 'x' ); // phpcs:ignore ?></button></div>
 	<ul>
+		<?php if ( ! nr_in_menu( home_url( '/' ) ) ) : ?>
 		<li><a href="<?php echo esc_url( home_url( '/' ) ); ?>">হোম<?php echo nr_icon( 'right' ); // phpcs:ignore ?></a></li>
+		<?php endif; ?>
 		<?php echo nr_menu( 'primary', [ 'shop', 'verify', 'about', 'contact', 'returns' ], nr_icon( 'right' ) ); // phpcs:ignore ?>
+		<?php if ( ! nr_in_menu( nr_cart_url() ) ) : ?>
 		<li><a href="<?php echo esc_url( nr_cart_url() ); ?>">আপনার ব্যাগ<?php echo nr_icon( 'right' ); // phpcs:ignore ?></a></li>
+		<?php endif; ?>
 		<?php
-		$nr_seen = array_map( 'untrailingslashit', array_column( nr_menu_links( 'primary', [] ), 0 ) );
 		foreach ( nr_links( [ 'track', 'complaint' ] ) as $l ) {
-			echo in_array( untrailingslashit( $l[0] ), $nr_seen, true ) ? '' : '<li><a href="' . esc_url( $l[0] ) . '"' . ( $l[2] ? ' aria-current="page"' : '' ) . '>' . esc_html( $l[1] ) . nr_icon( 'right' ) . '</a></li>'; // phpcs:ignore
+			echo nr_in_menu( $l[0] ) ? '' : '<li><a href="' . esc_url( $l[0] ) . '"' . ( $l[2] ? ' aria-current="page"' : '' ) . '>' . esc_html( $l[1] ) . nr_icon( 'right' ) . '</a></li>'; // phpcs:ignore
 		}
 		?>
 		<?php echo function_exists( 'nr_points_link' ) ? nr_points_link( nr_icon( 'right' ) ) : ''; // phpcs:ignore ?>

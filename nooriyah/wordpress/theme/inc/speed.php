@@ -40,15 +40,41 @@ add_action( 'wp_head', function () {
 	wp_dequeue_style( 'wc-blocks-style' );
 }, 11 );
 
-/** হোম থিম নিজে আঁকলে Elementor-এর ফাইল লাগে না। Elementor দিয়েই আঁকতে হলে বা পপ-আপ থাকলে হাত দিই না। */
+/** যে ফাইলটা দিয়ে পেজ আঁকা হচ্ছে। */
+add_filter( 'template_include', function ( $file ) {
+	$GLOBALS['nr_drawn_by'] = (string) $file;
+	return $file;
+}, PHP_INT_MAX );
+
+/**
+ * থিম নিজে আঁকলে Elementor-এর ফাইল লাগে না। Elementor দিয়েই আঁকতে হলে বা পপ-আপ থাকলে হাত দিই না।
+ * Elementor Pro পুরোনো header আর footer-এর CSS আর script সব পেজে দেয়, অথচ সেগুলো আর আঁকা হয় না: script-টা তখন নিজের সেটিং না পেয়ে আটকে যায়।
+ */
 function nr_drop_builder() {
-	if ( ! nr_own_home() || nr_has_popup() || ( function_exists( 'nr_home_by_builder' ) && nr_home_by_builder() ) ) {
+	// Elementor-এর editor-ও wp_footer চালায়, সেখানে কিছুতেই হাত দেওয়া যাবে না
+	if ( is_admin() || ! class_exists( '\Elementor\Plugin' ) || nr_in_builder() || nr_has_popup() ) {
+		return;
+	}
+	if ( nr_own_home() ) {
+		if ( function_exists( 'nr_home_by_builder' ) && nr_home_by_builder() ) {
+			return;
+		}
+	} elseif ( doing_action( 'wp_print_footer_scripts' ) ) {
+		// পেজ আঁকা শেষ, Elementor নিজেই জানে তার কিছু ছিল কি না
+		$front = \Elementor\Plugin::$instance->frontend ?? null;
+		if ( ! $front || ! method_exists( $front, 'has_elementor_in_page' ) || $front->has_elementor_in_page() ) {
+			return;
+		}
+	} elseif ( is_admin_bar_showing() || ! nr_drawn_here() ) {
 		return;
 	}
 	foreach ( [ wp_styles(), wp_scripts() ] as $all ) {
 		foreach ( $all->queue as $h ) {
 			$from = isset( $all->registered[ $h ] ) ? (string) $all->registered[ $h ]->src : '';
-			if ( preg_match( '#/(plugins|uploads)/elementor#', $from ) || preg_match( '#^elementor#', $h ) ) {
+			if ( preg_match( '#^elementor-(common|admin|app|dev)#', $h ) && ! nr_own_home() ) {
+				continue; // admin bar-এর "Edit with Elementor"
+			}
+			if ( preg_match( '#/(plugins|uploads)/(elementor|pro-elements)#', $from ) || preg_match( '#^elementor#', $h ) ) {
 				$all->dequeue( $h );
 			}
 		}
@@ -56,6 +82,18 @@ function nr_drop_builder() {
 }
 add_action( 'wp_print_styles', 'nr_drop_builder', 1 );
 add_action( 'wp_print_footer_scripts', 'nr_drop_builder', 1 );
+
+/** হোম ছাড়া বাকি পেজ: থিমের ফাইল দিয়ে আঁকা, আর লেখাটাও Elementor-এ বানানো না। ভুল হলেও ক্ষতি নেই, Elementor তখন পেজের শেষে নিজের CSS আবার আনে। */
+function nr_drawn_here() {
+	$file = wp_normalize_path( $GLOBALS['nr_drawn_by'] ?? '' );
+	$ours = 0 === strpos( $file, wp_normalize_path( get_template_directory() ) . '/' );
+	// পণ্য আর category-র বাইরের কাঠামোটা WooCommerce-এর, ভেতরটা থিমের
+	if ( ! $ours && ! ( defined( 'WC_PLUGIN_FILE' ) && 0 === strpos( $file, wp_normalize_path( dirname( WC_PLUGIN_FILE ) ) . '/templates/' ) ) ) {
+		return false;
+	}
+	$p = is_singular() ? get_queried_object() : ( function_exists( 'is_shop' ) && is_shop() ? get_post( wc_get_page_id( 'shop' ) ) : null );
+	return ! $p || ( 'builder' !== get_post_meta( $p->ID, '_elementor_edit_mode', true ) && false === strpos( $p->post_content, 'elementor-template' ) );
+}
 
 function nr_has_popup() {
 	static $has = null;
