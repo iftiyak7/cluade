@@ -75,7 +75,7 @@ $alone  = 'simple' === $item['type'];
 					echo '<div class="buy-row"><a class="btn btn-main" href="' . esc_url( nr_wa( null === $s['price'] ? "আসসালামু আলাইকুম, $full-এর দাম জানতে চাই।" : "আসসালামু আলাইকুম, $full আবার এলে জানাবেন।" ) ) . '">' . nr_known( 'wa' ) . ( null === $s['price'] ? 'দাম জেনে নিন' : 'এলে জানাতে বলুন' ) . '</a></div>';
 				}
 				if ( ! $item['gone'] ) {
-					echo '<p class="ship">' . nr_icon( 'truck' ) . 'ডেলিভারি ' . esc_html( nr_charge_line() ) . '</p><p class="open-first">ডেলিভারিকর্মীর সামনেই প্যাকেট খুলে দেখুন। ভাঙা, লিক বা ভুল হলে তখনই ফেরত দিন, কোনো চার্জ লাগবে না।</p>';
+					echo nr_road( true ) . '<p class="ship">' . nr_icon( 'truck' ) . 'ডেলিভারি ' . esc_html( nr_charge_now( 0 ) ) . '</p>' . ( nr_points()['on'] ? '<p class="ship">' . nr_icon( 'gift' ) . '<span>' . nr_points_rule() . '</span></p>' : '' ) . '<p class="open-first">ডেলিভারিকর্মীর সামনেই প্যাকেট খুলে দেখুন। ভাঙা, লিক বা ভুল হলে তখনই ফেরত দিন, কোনো চার্জ লাগবে না।</p>';
 				}
 				// প্লাগইন যা যোগ করে (Pixel, প্রি-অর্ডার ইত্যাদি) আর Google-এর জন্য পণ্যের তথ্য
 				do_action( 'woocommerce_single_product_summary' );

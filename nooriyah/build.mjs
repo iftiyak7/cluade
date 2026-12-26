@@ -196,6 +196,7 @@ ${file === 'bag.html' ? '' : `<a class="jar" href="bag.html" data-bag-link data-
     <input id="q" type="search" autocomplete="off" enterkeyhint="search" aria-label="পণ্যের নাম" placeholder="মধু, tel, chia…">
     <button class="tool" type="button" data-close aria-label="বন্ধ করুন">${icon('x')}</button>
   </form>
+  <div class="past" id="past" hidden><p><b>আগে যা খুঁজেছেন</b><button type="button" data-forget>মুছে দিন</button></p><ul></ul></div>
   <ul class="hits" id="hits"></ul>
   <p class="nohit" id="nohit" hidden>এই নামে কিছু পেলাম না। WhatsApp-এ ${site.phone} নম্বরে জিজ্ঞেস করুন, থাকলে বলে দেব।</p>
   <p class="visually-hidden" role="status" id="hit-count"></p>

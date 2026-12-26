@@ -22,7 +22,8 @@ add_action( 'wp_enqueue_scripts', function () {
 	wp_enqueue_script( 'nooriyah', NR_URI . '/assets/app.js', [], NR_VER, [ 'strategy' => 'defer' ] );
 	wp_add_inline_script( 'nooriyah', 'window.NR=' . wp_json_encode( [
 		'ajax'  => class_exists( 'WC_AJAX' ) ? WC_AJAX::get_endpoint( '%%endpoint%%' ) : '',
-		'index' => rest_url( 'nooriyah/v1/search?v=' . ( function_exists( 'nr_catalog' ) ? nr_catalog()['made'] : 0 ) . ( nr_en() ? '&lang=en' : '' ) ),
+		'index' => function_exists( 'nr_index_url' ) ? nr_index_url()[0] : '',
+		'rest'  => function_exists( 'nr_index_url' ) ? nr_index_url()[1] : '',
 		'cart'  => nr_cart_url(),
 		'order' => function_exists( 'nr_one_page' ) && nr_one_page() ? wc_get_checkout_url() : '',
 		'wa'    => nr_wa( '' ),

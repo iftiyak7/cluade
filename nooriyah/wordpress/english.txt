@@ -105,3 +105,17 @@ NOORIYAH যশোরের একটি খাদ্যপণ্যের ব�
 প্রি-অর্ডার করুন = Pre-order now
 {} প্রি-অর্ডার করুন = Pre-order {}
 আসসালামু আলাইকুম, {} প্রি-অর্ডার করতে চাই। = Assalamu alaikum, I would like to pre-order {}.
+
+// ── এত টাকা কিনলে ডেলিভারি ফ্রি
+৳৩০০ কিনলেই ফ্রি = free over ৳300
+{}, {} কিনলে ফ্রি = {}, free over {}
+যশোর শহরে ৳৩০০ কিনলেই ফ্রি ডেলিভারি = Free delivery in Jashore town over ৳300
+৳৩০০ কিনলে যশোর শহরে, ৳২,০০০ কিনলে সারা দেশে ডেলিভারি ফ্রি = Free delivery in Jashore town over ৳300, all over Bangladesh over ৳2,000
+৳২,০০০ কিনলে সারা দেশে ডেলিভারি ফ্রি = Free delivery all over Bangladesh over ৳2,000
+৳৩০০ কিনলে যশোর শহরে ডেলিভারি ফ্রি = Free delivery in Jashore town over ৳300
+সারা দেশে = All over Bangladesh
+ডেলিভারি সারা দেশে ফ্রি = Free delivery all over Bangladesh
+৳১১০ থেকে = from ৳110
+
+// ── খোঁজা
+খুঁজছি… = Searching…

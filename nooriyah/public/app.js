@@ -57,7 +57,7 @@
   const say = (text) => { const s = $('#say'); if (s) { s.textContent = ''; requestAnimationFrame(() => { s.textContent = text; }); } };
 
   // @shared jar: WordPress থিমও এই অংশটা নেয়
-  // ── পাশের বয়াম: ব্যাগে যত পণ্য তত মধু, আর পেজের কোনো বোতাম বা দাম ঢেকে রাখে না ──
+  // ── পাশের বয়াম: ব্যাগে যত পণ্য তত মধু। সবসময় এক জায়গায় থাকে ──
   const jar = $('[data-jar]');
   const paintJar = (n, sum) => {
     if (!jar) return;
@@ -65,53 +65,64 @@
     $('[data-jar-sum]', jar).textContent = n ? (sum ? taka(sum) : t('দেখুন', 'View')) : t('খালি', 'Empty');
     jar.style.setProperty('--full', n ? Math.min(94, 26 + n * 12) : 0);
   };
-  /** পণ্যের ছবি উড়ে বয়ামে পড়ে, ঢাকনা খোলে আর বন্ধ হয়। */
-  const dropIn = (from) => {
-    if (!jar?.getClientRects().length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    jar.classList.remove('catch');
-    void jar.offsetWidth;
-    jar.classList.add('catch');
-    const img = $('.cpic img', from.closest('.card') || document.createElement('i')) || $('#shot');
-    if (!img?.complete) return;
-    let a = img.getBoundingClientRect();
-    if (a.bottom < 0 || a.top > innerHeight) a = from.getBoundingClientRect();
-    const z = $('.jar-lid', jar).getBoundingClientRect();
-    const size = Math.min(a.width, a.height, 200);
-    const fly = el('img', { src: img.currentSrc || img.src, alt: '', className: 'fly' });
-    const x = a.left + (a.width - size) / 2; const y = a.top + (a.height - size) / 2;
-    Object.assign(fly.style, { left: `${x}px`, top: `${y}px`, width: `${size}px`, height: `${size}px` });
-    document.body.append(fly);
-    const dx = z.left + z.width / 2 - x - size / 2; const dy = z.top - y - size / 2;
-    fly.animate([
-      { transform: 'none', opacity: 1 },
-      { transform: `translate(${dx * 0.6}px, ${Math.min(dy, 0) - 40}px) scale(0.5)`, opacity: 1, offset: 0.6, easing: 'ease-in' },
-      { transform: `translate(${dx}px, ${dy + 24}px) scale(0.14)`, opacity: 0.6 },
-    ], { duration: 640, easing: 'ease-out' }).onfinish = () => fly.remove();
-  };
-  if (jar) {
-    // যেখানে থামলেন সেখানে বয়ামের নিচে বোতাম বা দাম পড়লে কাছের ফাঁকা জায়গায় সরে যায়
-    const solid = '.btn, .price, .pname, .more, .arrow, .dots, .row-bar, .step, .qty, .sizes, .slide h2, .slide p, summary, input, select, textarea, .chaty-widget, #moderncart-floating-cart';
-    const dodge = () => {
-      const { left, height } = jar.getBoundingClientRect();
-      const bar = $$('.thumbbar, .buybar').find((x) => x.getClientRects().length);
-      const top = ($('.top')?.getBoundingClientRect().bottom || 0) + 8;
-      const end = (bar ? bar.getBoundingClientRect().top : innerHeight) - 14 - height;
-      const home = jar.offsetTop;
-      const inWay = $$(solid).filter((x) => !jar.contains(x) && !x.closest('.thumbbar, .buybar, .top, dialog')).map((x) => [x.getBoundingClientRect(), x.matches('.btn, .arrow, input') ? 4 : 1])
-        .filter(([r]) => r.width && r.right > left - 4 && r.left < innerWidth && r.bottom > top && r.top < innerHeight);
-      const cost = (y) => inWay.reduce((sum, [r, w]) => sum + w * Math.max(0, Math.min(r.bottom, y + height) - Math.max(r.top, y)), Math.abs(y - home) * 0.12);
-      let best = Math.max(top, Math.min(home, end));
-      let least = cost(best);
-      for (let y = top; y <= end; y += 8) { const c = cost(y); if (c < least) { least = c; best = y; } }
-      jar.style.setProperty('--dy', `${Math.round(best - home)}px`);
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const onScreen = (x) => { const r = x?.getBoundingClientRect(); return !!r?.width && r.bottom > 0 && r.top < innerHeight; };
+  /** ব্যাগটা এখন পর্দার কোথায়: বয়াম, সেটা না থাকলে উপরের বা নিচের বারের ব্যাগ। */
+  const nest = () => [jar, ...$$('[data-bag-link]')].find(onScreen);
+  /**
+   * পণ্যের ছবি Mac-এর জানালার মতো সরু হয়ে ব্যাগে ঢোকে। ছবিটা ফালি ফালি: ব্যাগের দিকের ফালি আগে যায়, বাকিরা পেছনে টান খেয়ে আসে।
+   * শুধু transform বদলায়, তাই পুরোনো ফোনেও আটকায় না। ছবিটা ব্যাগে নামলে Promise শেষ হয়।
+   */
+  const dropIn = (from, into = nest(), room = document.body) => {
+    const tile = $('.cpic', from.closest('.card, .bag-more li') || document.createElement('i')) || $('.prod-wall');
+    const img = tile && $('img', tile);
+    if (!into || !img?.complete || calm()) return Promise.resolve();
+    if (into === jar) { jar.classList.remove('catch'); void jar.offsetWidth; jar.classList.add('catch'); }
+    const a = tile.getBoundingClientRect(); const skin = getComputedStyle(tile);
+    const i = img.getBoundingClientRect(); const fit = getComputedStyle(img);
+    // ছবিটা পর্দার বাইরে থাকলে (নিচের বার থেকে রাখলে) বোতামের জায়গা থেকেই ছোট হয়ে শুরু
+    const start = [tile, from, $('[data-buy-now]')].find(onScreen) || from;
+    const k = Math.min(1, (start === tile ? 340 : 120) / Math.max(a.width, a.height));
+    const s = start.getBoundingClientRect(); const z = (into === jar ? $('.jar-glass', jar) : into).getBoundingClientRect();
+    const w = a.width * k; const h = a.height * k;
+    const x = s.left + (s.width - w) / 2; const y = start === tile ? s.top + (s.height - h) / 2 : Math.min(s.top + (s.height - h) / 2, innerHeight - h - 8);
+    const tx = z.left + z.width / 2; const ty = into === jar ? z.top + 6 : z.top + z.height / 2;
+    const tall = Math.abs(ty - y - h / 2) > Math.abs(tx - x - w / 2);
+    // যেদিকে যাচ্ছে সেদিকের শুরু, লম্বা আর শেষ, তারপর তার আড়াআড়ি
+    const [a0, long, a1, b0, wide, b1] = tall ? [y, h, ty, x, w, tx] : [x, w, tx, y, h, ty];
+    const ahead = a1 > a0 + long / 2;
+    const [tail, head] = ahead ? [a0, a0 + long] : [a0 + long, a0];
+    const N = 36; const part = long / N;
+    const soft = (p) => { const c = Math.min(1, Math.max(0, p)); return c * c * (3 - 2 * c); };
+    /** সামনের মাথা আগে ব্যাগে পৌঁছায়, তাতে একটা চোঙা হয়, তারপর পেছনটা সেই চোঙা দিয়ে পিছলে ঢোকে। j নম্বর দাগের জায়গা, মাঝখান আর কতটা সরু। */
+    const at = (j, time) => {
+      const reach = soft(time / 0.5);
+      const last = tail + (a1 - tail) * Math.max(0, (time - 0.22) / 0.78) ** 2.2;
+      const u = last + (head + (a1 - head) * reach - last) * (ahead ? j / N : 1 - j / N);
+      const q = reach * soft((u - tail) / (a1 - tail));
+      const mid = b0 + wide / 2;
+      return [u, mid + (b1 - mid) * q, 1 + (Math.min(1, 28 / wide) - 1) * q];
     };
-    let rest;
-    const settle = () => { clearTimeout(rest); rest = setTimeout(dodge, 160); };
-    addEventListener('scroll', settle, { passive: true });
-    addEventListener('resize', settle);
-    addEventListener('load', settle);
-    settle();
-  }
+    const box = el('div', { className: 'fly' });
+    const runs = Array.from({ length: N }, (_, j) => {
+      const pic = el('img', { src: img.currentSrc || img.src, alt: '', decoding: 'sync' });
+      Object.assign(pic.style, { left: `${(i.left - a.left) * k}px`, top: `${(i.top - a.top) * k}px`, width: `${i.width * k}px`, height: `${i.height * k}px`, objectFit: fit.objectFit, objectPosition: fit.objectPosition });
+      const sheet = el('div', {}, pic);
+      Object.assign(sheet.style, { width: `${w}px`, height: `${h}px`, background: `${skin.backgroundImage} ${skin.backgroundColor}`, borderRadius: skin.borderRadius, [tall ? 'top' : 'left']: `${-part * j}px` });
+      const strip = el('div', {}, sheet);
+      Object.assign(strip.style, { left: `${tall ? x : x + part * j}px`, top: `${tall ? y + part * j : y}px`, width: `${tall ? w : part + 0.7}px`, height: `${tall ? part + 0.7 : h}px` });
+      box.append(strip);
+      return [strip, Array.from({ length: 25 }, (__, n) => {
+        const [one, mid1] = at(j, n / 24); const [, , thin] = at(j + 0.5, n / 24); const [two, mid2] = at(j + 1, n / 24);
+        const along = one - a0 - part * j; const across = mid1 - (wide * thin) / 2 - b0; const len = Math.max(0.05, (two - one) / part); const lean = (mid2 - mid1) / part;
+        return { transform: `matrix(${tall ? [thin, 0, lean, len, across, along] : [len, lean, 0, thin, along, across]})` };
+      })];
+    });
+    room.append(box);
+    // তাকের ছবিটা একটু পরে আবার ভেসে ওঠে, নইলে উড়ন্ত ছবির নিচ দিয়ে দেখা যেত
+    img.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], 1000);
+    return Promise.all(runs.map(([strip, steps]) => strip.animate(steps, { duration: 680, fill: 'both' }).finished)).catch(() => {}).then(() => box.remove());
+  };
   // @end
 
   document.addEventListener('click', (e) => {
@@ -253,26 +264,120 @@
 
   // ── খোঁজা: বাংলা, English বা Banglish ─────────
   const search = $('#search');
-  // @shared find: WordPress থিমও এই অংশটা নেয়
-  const norm = (s) => s.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
-  // "shorishar" আর "sorisar" যেন একই জিনিস খোঁজে
-  const loose = (s) => s.replace(/sh/g, 's').replace(/ch|c/g, 'k').replace(/[aeiou]/g, '').replace(/h/g, '').replace(/(.)\1+/g, '$1');
-  const find = (q, index) => {
-    const words = norm(q).split(' ').filter(Boolean);
-    if (!words.length) return index;
-    const hit = index.filter((x) => words.every((w) => x.text.includes(w)));
-    if (hit.length) return hit;
-    return index.filter((x) => {
-      const all = x.text.split(' ').map(loose);
-      return words.every((w) => {
-        const l = loose(w);
-        // "fuler" লিখলেও যেন "ful" মেলে
-        return l.length > 1 && all.some((y) => y.startsWith(l) || (y.length > 1 && l.startsWith(y) && l.length - y.length < 2));
+  // @shared find: WordPress থিমও এই অংশটা নেয়, আর server-এর একই নিয়ম wordpress/theme/inc/search.php-তে। একটা বদলালে অন্যটাও।
+  // ── খোঁজা: বাংলা, English বা Banglish, কাছাকাছি বানানেও ──
+  const UNITS = { kg: 'কেজি', kgs: 'কেজি', kilo: 'কেজি', কেজী: 'কেজি', কিলো: 'কেজি', g: 'গ্রাম', gm: 'গ্রাম', gms: 'গ্রাম', gram: 'গ্রাম', grams: 'গ্রাম', l: 'লিটার', ltr: 'লিটার', liter: 'লিটার', litre: 'লিটার', ml: 'মিলি' };
+  /** সব লেখা এক ছাঁচে: ছোট হাতের, বাংলা সংখ্যা ইংরেজিতে, "৫০০gm" হয়ে যায় "500 গ্রাম"। */
+  const norm = (s) => String(s).toLowerCase().normalize('NFC').replace(/[\u200b-\u200d\u0981]/g, '')
+    .replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/(\d)(?=[^\d\s])/g, '$1 ').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim().split(' ').map((w) => UNITS[w] || w).join(' ');
+  const SOUND = { ক: 'k', খ: 'k', গ: 'g', ঘ: 'g', ঙ: 'n', 'ং': 'n', চ: 's', ছ: 's', জ: 'j', ঝ: 'j', য: 'j', ঞ: 'n', ট: 't', ঠ: 't', ড: 'd', ঢ: 'd', ণ: 'n', ত: 't', থ: 't', দ: 'd', ধ: 'd', ন: 'n', প: 'p', ফ: 'f', ব: 'b', ভ: 'b', ম: 'm', র: 'r', ল: 'l', শ: 's', ষ: 's', স: 's', হ: 'h', ৎ: 't' };
+  const VOWEL = { অ: 'a', আ: 'a', 'া': 'a', ও: 'a', '\u09cb': 'a', ঔ: 'a', '\u09cc': 'a', এ: 'e', 'ে': 'e', ঐ: 'ai', 'ৈ': 'ai', ই: 'i', ঈ: 'i', 'ি': 'i', 'ী': 'i', উ: 'u', ঊ: 'u', 'ু': 'u', 'ূ': 'u', ঋ: 'ri', 'ৃ': 'ri' };
+  /** শব্দটা শুনতে কেমন: "মধু", "modhu" আর "madhu" তিনটাই "madu"। */
+  const sound = (w) => {
+    let out = '';
+    if (/[\u0980-\u09ff]/.test(w)) {
+      const c = [...w.replace(/ক্ষ/g, 'খ').replace(/জ্ঞ/g, 'গ').replace(/[\u09a1\u09a2]\u09bc/g, 'র').replace(/\u09af\u09bc/g, '~')];
+      c.forEach((x, i) => {
+        const after = c[i - 1] === '্';
+        if (VOWEL[x]) out += VOWEL[x];
+        else if (SOUND[x] && !(after && (x === 'য' || (x === 'ব' && c[i - 2] !== 'ম')))) out += SOUND[x];
+        else if (!SOUND[x]) { if (/[a-z0-9]/.test(x)) out += x; return; }
+        // দুই ব্যঞ্জনের মাঝে যে "অ" লেখা হয় না সেটাও ধরা
+        if (SOUND[x] && x !== 'ং' && x !== 'ৎ' && (SOUND[c[i + 1]] || c[i + 1] === '~')) out += 'a';
       });
-    });
+    } else {
+      out = w.replace(/tch/g, 'ch').replace(/[cs]h/g, 's').replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/c(?=[eiy])/g, 's').replace(/[cq]/g, 'k').replace(/x/g, 'ks').replace(/z/g, 'j').replace(/v/g, 'b')
+        .replace(/([bdgjklmnprst])h/g, '$1').replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/([aeiou])y/g, '$1').replace(/y/g, 'i').replace(/[ow]/g, 'a').replace(/^(.{3,})e$/, '$1');
+    }
+    return out.replace(/(.)\1+/g, '$1');
   };
+  /** একটা লেখাকে আরেকটা বানাতে কয়টা অক্ষর বদলাতে হয় (পাশাপাশি দুটো উল্টে গেলে একটাই ধরে)। */
+  const apart = (a, b) => {
+    let two = []; let one = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const row = [i];
+      for (let j = 1; j <= b.length; j++) {
+        row[j] = Math.min(one[j] + 1, row[j - 1] + 1, one[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], two[j - 2] + 1);
+      }
+      two = one; one = row;
+    }
+    return one[b.length];
+  };
+  const word = (r) => ({ r, v: sound(r) });
+  // এগুলো পণ্যের নাম না, তাই অন্য শব্দ থাকলে বাদ যায়
+  const SMALL = new Set('দাম price dam daam কত koto কিনব কিনবো কিনতে kinbo kinte চাই chai lagbe লাগবে order অর্ডার buy ভালো valo bhalo best এর er the of for in bd'.split(' '));
+  /** দুটো শব্দ কতটা এক, ১০০-তে। w ক্রেতার লেখা, x পণ্যের। */
+  const alike = (w, x) => {
+    if (w.r === x.r) return 100;
+    if (/^\d+$/.test(w.r)) return /^\d+$/.test(x.r) && x.r.startsWith(w.r) ? 40 : 0;
+    const a = w.v; const b = x.v; const n = a.length;
+    if (n > 1 && a === b) return 94;
+    if (x.r.startsWith(w.r)) return 78;
+    if (n > 2 && b.startsWith(a)) return 74;
+    if (w.r.length > 3 && x.r.includes(w.r)) return 72;
+    if (b.length > 2 && a.startsWith(b) && /^(e?r|ar|e|te|i|a|ta|ti|gula|e?s)$/.test(a.slice(b.length))) return 80;
+    if (n > 1 && b.startsWith(a)) return 60;
+    if (n > 2 && b.length > 2 && a[0] === b[0]) {
+      const d = apart(a, b);
+      const [p, q] = [a, b].map((s) => s[0] + s.slice(1).replace(/[aeiou]/g, ''));
+      // ছোট শব্দে শুধু স্বরের ভুল মানা যায়, নইলে "fish" লিখলে "fig" আসত
+      if (d === 1 && (n > 4 || p === q)) return n > 3 ? 60 : 40;
+      if (d === 2 && n > 6) return 50;
+      if (n > 4 && b.length > n && apart(a, b.slice(0, n)) === 1) return 50;
+      if (p.length > 2 && p === q) return 50;
+    }
+    return 0;
+  };
+  /** একটা পণ্য কোন কোন শব্দে মেলে: নাম আগে, তারপর তাকের নাম আর বাড়তি শব্দ। */
+  const terms = (name, more, shelf) => {
+    const n = norm(name).split(' '); const seen = new Set(n);
+    // "কাঠ বাদাম" আর "কাঠবাদাম" যেন একই থাকে
+    const pairs = n.slice(1).map((w, i) => n[i] + w).filter((w) => !/\d/.test(w));
+    const rest = (s) => norm(s).split(' ').filter((w) => w && !seen.has(w) && seen.add(w));
+    return { size: n.length, list: [...n.map((w) => [word(w), 1]), ...pairs.map((w) => [word(w), 0.97]), ...rest(more).map((w) => [word(w), 0.9]), ...rest(shelf).map((w) => [word(w), 0.88])] };
+  };
+  const find = (q, index) => {
+    const all = [...new Set(norm(q).split(' '))].filter(Boolean);
+    const main = all.filter((w) => !SMALL.has(w) && (w.length > 1 || /\d/.test(w)));
+    const words = (main.length ? main : all).slice(0, 8).map(word);
+    const table = index.map((x) => words.map((w) => x.terms.list.reduce((top, [k, weight]) => Math.max(top, alike(w, k) * weight), 0)));
+    // কোনো পণ্যেই নেই এমন শব্দ ("কিনব", "দাম") বাদ দিয়ে বাকিগুলো দিয়ে খোঁজা
+    const use = words.map((_, i) => i).filter((i) => table.some((row) => row[i]));
+    if (!use.length) return [];
+    const rows = index.map((x, at) => {
+      const got = use.map((i) => table[at][i]).filter(Boolean);
+      return { x, at, n: got.length, score: got.length ? (got.reduce((s, v) => s + v, 0) / got.length + Math.min(...got)) / 2 : 0 };
+    });
+    const most = Math.max(...rows.map((r) => r.n));
+    const best = Math.max(...rows.filter((r) => r.n === most).map((r) => r.score));
+    return rows.filter((r) => r.n === most && r.score >= best * 0.84).sort((a, b) => !!a.x.gone - !!b.x.gone || (b.score - b.x.terms.size / 5) - (a.score - a.x.terms.size / 5) || a.at - b.at).map((r) => r.x);
+  };
+  // ── শেষ ৩টা খোঁজা: শুধু ক্রেতার নিজের ফোনেই থাকে ──
+  const PAST = 'nooriyah-search';
+  const past = () => { try { return JSON.parse(localStorage.getItem(PAST) || '[]').filter((x) => typeof x === 'string').slice(0, 3); } catch { return []; } };
+  const keepPast = (list) => { try { localStorage.setItem(PAST, JSON.stringify(list.slice(0, 3))); } catch { /* ব্যক্তিগত মোডে জমা থাকে না */ } };
+  const searched = (q) => {
+    const s = q.trim().replace(/\s+/g, ' ').slice(0, 60);
+    // "mod" লেখার পরে "modhu" লিখলে দুটোই রাখার মানে নেই
+    if (s.length > 1) keepPast([s, ...past().filter((x) => !norm(s).startsWith(norm(x)))]);
+  };
+  const paintPast = () => {
+    const list = $('#q').value.trim() ? [] : past();
+    $('#past').hidden = !list.length;
+    $('#past ul').replaceChildren(...list.map((s) => el('li', {}, el('button', { type: 'button', textContent: s }))));
+  };
+  $('#past')?.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const forget = 'forget' in b.dataset;
+    if (forget) keepPast([]); else $('#q').value = b.textContent;
+    paintHits();
+    // ফোনে কীবোর্ড উঠে ফল ঢেকে দিত
+    if (forget || !matchMedia('(pointer: coarse)').matches) $('#q').focus();
+  });
   // @end
-  const index = Object.entries(P).map(([s, p]) => ({ s, p, text: norm(`${p.n} ${p.en} ${p.f} ${p.cn}`) }));
+  const index = Object.entries(P).map(([s, p]) => ({ s, p, gone: p.stock === false, terms: terms(p.n, `${p.en} ${p.f}`, p.cn) }));
   const pic = (p, src = p.img) => {
     const box = el('span', { className: 'pic' }, el('img', { src: `${ROOT}img/${src}-s.webp`, alt: '', loading: 'lazy' }));
     return box;
@@ -284,22 +389,25 @@
     return there.length > 1 ? t(`${taka(Math.min(...there))} থেকে`, `From ${taka(Math.min(...there))}`) : taka(there[0]);
   };
   const paintHits = () => {
-    const q = $('#q').value;
-    const hits = find(q, index);
+    const q = $('#q').value.trim();
+    paintPast();
+    const hits = q ? find(q, index) : [];
     $('#hits').replaceChildren(...hits.map(({ s, p }) => el('li', {}, el('a', { href: `${s}.html` },
       pic(p),
       el('span', {}, el('b', { textContent: nameOf(p) }), el('i', { textContent: p.stock === false ? t('এখন স্টকে নেই', 'Out of stock now') : t(p.cn, p.ce) })),
       el('span', { className: 'hp', textContent: from(p) })))));
-    $('#nohit').hidden = hits.length > 0;
+    $('#nohit').hidden = !q || hits.length > 0;
     $('#hit-count').textContent = q ? t(`${bn(hits.length)}টি পণ্য পাওয়া গেছে`, `${hits.length} product${hits.length === 1 ? '' : 's'} found`) : '';
   };
   $$('[data-open]').forEach((b) => b.addEventListener('click', () => {
     const d = $(`#${b.dataset.open}`);
     d.showModal();
-    if (d === search) { paintHits(); $('#q').select(); }
+    if (d === search) { $('#q').value = ''; paintHits(); $('#q').focus(); }
   }));
   $$('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); }));
   $('#q')?.addEventListener('input', paintHits);
+  $('#hits')?.addEventListener('click', (e) => { if (e.target.closest('a')) searched($('#q').value); });
+  search?.addEventListener('close', () => { if ($('#hits a')) searched($('#q').value); });
   $('#search-form')?.addEventListener('submit', (e) => { e.preventDefault(); $('#hits a')?.click(); });
   document.addEventListener('keydown', (e) => {
     if (e.key === '/' && !e.target.closest('input, textarea') && !$('dialog[open]')) { e.preventDefault(); $('[data-open="search"]').click(); }

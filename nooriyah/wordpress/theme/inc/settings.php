@@ -14,6 +14,8 @@ function nr_defaults() {
 		'phone' => $s['phone'], 'whatsapp' => $s['whatsapp'], 'email' => $s['email'], 'address' => $s['address'], 'hours' => $s['callHours'],
 		'facebook' => $s['facebook'], 'instagram' => $s['instagram'], 'map' => $s['map'],
 		'charge_in' => 'ফ্রি', 'charge_out' => '৳১১০', 'refund_days' => '10', 'page_home' => false, 'page_cache' => true, 'late_js' => true, 'one_page' => true, 'side_bag' => true, 'side_open' => true, 'simple_checkout' => true, 'english' => true,
+		'free_on' => false, 'free_in' => 300, 'free_fee' => '', 'free_out' => 2000,
+		'pt_on' => false, 'pt_rate' => 1, 'pt_x' => 1, 'pt_tk' => 1, 'pt_min' => 50,
 	];
 	$slides = nr_known( 'slides' );
 	for ( $i = 1; $i <= 6; $i++ ) {

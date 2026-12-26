@@ -27,7 +27,6 @@ add_action( 'woocommerce_product_data_panels', function () {
 	foreach ( nr_fact_names() as $f => $label ) {
 		woocommerce_wp_textarea_input( [ 'id' => "_nooriyah_$f", 'label' => $label, 'rows' => 2, 'description' => $hint( $text['facts'][ $f ] ?? '' ) ] );
 	}
-	woocommerce_wp_text_input( [ 'id' => '_nooriyah_find', 'label' => 'খোঁজার বাড়তি শব্দ', 'placeholder' => $text['find'] ?? 'modhu honey', 'description' => 'ক্রেতা যেসব বানানে খোঁজেন, ফাঁকা দিয়ে লিখুন।' ] );
 	echo '</div><div class="options_group">';
 	$made = nr_item( $post->ID );
 	$now  = function ( $v ) {
@@ -93,8 +92,21 @@ add_action( 'admin_post_nooriyah', function () {
 	$wrong = '';
 	if ( in_array( $do, [ 'home', 'unhome' ], true ) && function_exists( 'nr_home_make' ) ) {
 		$wrong = 'home' === $do ? nr_home_make() : nr_home_undo();
-		set_transient( 'nooriyah_wrong_' . get_current_user_id(), $wrong, 60 );
+	} elseif ( in_array( $do, [ 'free', 'unfree' ], true ) && function_exists( 'nr_free_save' ) ) {
+		$wrong = 'free' === $do ? nr_free_save( $_POST ) : '';
+		if ( 'unfree' === $do ) {
+			set_theme_mod( 'nr_free_on', false );
+		}
+		// ক্রেতার ব্যাগে জমা থাকা আগের চার্জ যেন না চলে
+		WC_Cache_Helper::get_transient_version( 'shipping', true );
 	}
+	if ( in_array( $do, [ 'points', 'unpoints' ], true ) && function_exists( 'nr_points_save' ) ) {
+		$wrong = 'points' === $do ? nr_points_save( $_POST ) : '';
+		if ( 'unpoints' === $do ) {
+			set_theme_mod( 'nr_pt_on', false );
+		}
+	}
+	set_transient( 'nooriyah_wrong_' . get_current_user_id(), $wrong, 60 );
 	nr_cache_stale();
 	if ( 'home' === $do && ! $wrong && ! empty( $_POST['open'] ) ) {
 		wp_safe_redirect( admin_url( 'post.php?post=' . (int) get_option( 'page_on_front' ) . '&action=elementor' ) );
@@ -249,6 +261,29 @@ function nr_setup_page() {
 		$rates += count( ( new WC_Shipping_Zone( $z['zone_id'] ) )->get_shipping_methods( true ) );
 	}
 	$row( $rates ? 'yes' : 'todo', 'ডেলিভারি চার্জ', $rates ? 'WooCommerce-এ যেমন আছে তেমনই। পেজের লেখাটা (' . esc_html( nr_charge_line() ) . ') বদলাতে Customize।' : 'কোনো চার্জ সেট করা নেই: ' . $link( 'admin.php?page=wc-settings&tab=shipping', 'WooCommerce > Settings > Shipping' ) . '।' );
+	if ( $rates ) {
+		$on   = (bool) nr_opt( 'free_on' );
+		$town = nr_town();
+		$num  = function ( $k, $hint = '' ) {
+			return ' ৳ <input type="text" inputmode="numeric" name="free_' . $k . '" value="' . esc_attr( nr_opt( "free_$k" ) ) . '" style="width:80px" placeholder="' . esc_attr( $hint ) . '"> ';
+		};
+		$line = function ( $html ) {
+			return '<label style="display:block;margin:8px 0">' . $html . '</label>';
+		};
+		$free = $town['ids'] && ! $town['cost'];
+		echo '<tr><td><b style="color:' . ( $on ? '#09784e">ঠিক আছে' : '#475569">জেনে রাখুন' ) . '</b></td><td><b>এত টাকা কিনলে ডেলিভারি ফ্রি</b><br>' . ( $on ? 'চালু। ' : 'বন্ধ। চালু করলে ' ) . 'ক্রেতা পণ্যের পেজে, পাশের ব্যাগে আর অর্ডারের পেজে দেখেন আর কত টাকা কিনলে ফ্রি। সীমা পার হলে অর্ডারের আসল চার্জও শূন্য হয়।'
+			. '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . wp_nonce_field( 'nooriyah', '_wpnonce', true, false ) . '<input type="hidden" name="action" value="nooriyah">';
+		if ( $town['ids'] ) {
+			echo $line( 'যশোর শহরে' . $num( 'in' ) . 'বা বেশি কিনলে ফ্রি, তার কম কিনলে চার্জ' . $num( 'fee', $free ? 'যেমন ৫০' : '' ) ) // phpcs:ignore
+				. '<small>' . ( $free ? 'এখন WooCommerce-এ যশোর শহরে সবসময়ই ফ্রি। চার্জের ঘর খালি রাখলে তা-ই থাকবে, যশোরের সীমাটা দেখাবে না।' : 'চার্জের ঘর খালি রাখলে WooCommerce-এ যা আছে তা-ই।' ) . ' যশোর শহর ধরা হচ্ছে: ' . esc_html( implode( ', ', $town['names'] ) ) . '</small>';
+		} else {
+			echo '<p>ডেলিভারির তালিকায় যশোর শহরের আলাদা নাম পেলাম না, তাই শুধু সারা দেশেরটা কাজ করবে।</p>';
+		}
+		echo $line( 'সারা দেশে' . $num( 'out' ) . 'বা বেশি কিনলে ফ্রি' ) // phpcs:ignore
+			. '<button class="button button-primary" name="do" value="free">' . ( $on ? 'সেভ করুন' : 'চালু করুন' ) . '</button>' . ( $on ? ' <button class="button" name="do" value="unfree">বন্ধ করুন</button>' : '' ) . '</form></td></tr>';
+	}
+
+	nr_points_row();
 
 	$bk  = WC()->payment_gateways()->payment_gateways()['nooriyah_bkash'] ?? null;
 	$set = $link( 'admin.php?page=wc-settings&tab=checkout&section=nooriyah_bkash', 'bKash-এর সেটিং' );

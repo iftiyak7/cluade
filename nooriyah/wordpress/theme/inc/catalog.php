@@ -91,6 +91,7 @@ function nr_build_catalog( $ids = null ) {
 	$order    = array_flip( array_keys( $families ) );
 	$items    = [];
 	$map      = [];
+	$typed_words = [];
 	_prime_post_caches( $ids );
 	foreach ( $ids as $id ) {
 		$p = wc_get_product( $id );
@@ -145,6 +146,8 @@ function nr_build_catalog( $ids = null ) {
 		}
 		unset( $s );
 		$map[ $id ] = $key;
+		// দোকানদারের কীওয়ার্ড এক সাইজে লিখলে সব সাইজেই চলে
+		$typed_words[ $key ] = trim( ( $typed_words[ $key ] ?? '' ) . ' ' . $p->get_meta( '_nooriyah_find' ) );
 		$slugs      = wp_list_pluck( get_the_terms( $id, 'product_cat' ) ?: [], 'slug' );
 		$mine       = array_values( array_intersect( array_keys( $cats ), $slugs ) );
 		$lab        = $p->get_meta( '_nooriyah_lab' );
@@ -154,7 +157,7 @@ function nr_build_catalog( $ids = null ) {
 			'slugs'  => $slugs,
 			'warm'   => ! empty( $cats[ $mine[0] ?? '' ]['warm'] ),
 			'lab'    => $lab ? 'yes' === $lab : ! empty( $text['lab'] ),
-			'find'   => trim( ( $text['find'] ?? '' ) . ' ' . ( $text['en'] ?? '' ) . ' ' . $p->get_name() . ' ' . $p->get_meta( '_nooriyah_find' ) . ' ' . $p->get_meta( '_nooriyah_en_name' ) ),
+			'find'   => trim( ( $text['find'] ?? '' ) . ' ' . ( $text['en'] ?? '' ) . ' ' . $p->get_name() . ' ' . $p->get_meta( '_nooriyah_en_name' ) . ' ' . $p->get_sku() . ' ' . implode( ' ', wp_list_pluck( get_the_terms( $id, 'product_tag' ) ?: [], 'name' ) ) ),
 			'hidden' => 'hidden' === $p->get_catalog_visibility(),
 			'sales'  => (int) $p->get_total_sales(),
 		];
@@ -192,7 +195,11 @@ function nr_build_catalog( $ids = null ) {
 			'each'   => [ $id => $own ],
 		] + $own;
 	}
-	foreach ( $items as &$item ) {
+	foreach ( $items as $key => &$item ) {
+		foreach ( $typed_words[ $key ] ? $item['each'] : [] as $id => $own ) {
+			$item['each'][ $id ]['find'] .= ' ' . $typed_words[ $key ];
+		}
+		$item['find'] .= ' ' . $typed_words[ $key ];
 		usort( $item['sizes'], function ( $a, $b ) {
 			return nr_size_amount( $a['label'] ) <=> nr_size_amount( $b['label'] );
 		} );
@@ -352,34 +359,3 @@ function nr_pic( $size, $big = false ) {
 }
 
 /** খোঁজার তালিকা: বোতাম চাপলে তবেই আসে, তাই পেজ ভারী হয় না। */
-add_action( 'rest_api_init', function () {
-	register_rest_route( 'nooriyah/v1', '/search', [
-		'methods'             => 'GET',
-		'permission_callback' => '__return_true',
-		'callback'            => function ( $req ) {
-			$cats = nr_cats();
-			$en   = 'en' === $req['lang'] && nr_has_english();
-			nr_en( $en );
-			if ( $en ) {
-				nr_learn_shop();
-			}
-			$out  = [];
-			foreach ( nr_items() as $i ) {
-				$s      = $i['sizes'][ $i['pick'] ];
-				$prices = array_filter( array_map( function ( $x ) {
-					return $x['in'] ? $x['price'] : null;
-				}, $i['sizes'] ) );
-				$pic   = nr_pic( $s );
-				$size  = $i['one'] && $s['label'] ? ', ' . ( $en ? nr_english( $s['label'] ) : $s['label'] ) : '';
-				$out[] = [
-					'n' => ( $en ? $i['en'] : $i['name'] ) . $size, 'f' => $en ? "{$i['find']} {$i['name']}" : $i['find'], 'c' => $en ? nr_english( $cats[ $i['cat'] ]['name'] ?? '' ) : ( $cats[ $i['cat'] ]['name'] ?? '' ), 'u' => $en ? nr_en_url( $s['url'] ) : $s['url'], 'i' => $pic[0], 'cut' => $pic[3], 'w' => $i['warm'],
-					'p' => $i['gone'] ? '' : ( ! $prices ? nr_t( 'দাম জেনে নিন', 'Ask for price' ) : ( count( $prices ) > 1 ? nr_t( nr_taka( min( $prices ) ) . ' থেকে', 'From ' . nr_taka( min( $prices ) ) ) : nr_taka( min( $prices ) ) ) ), 'g' => $i['gone'],
-				];
-			}
-			nr_en( false );
-			$r = new WP_REST_Response( $out );
-			$r->header( 'Cache-Control', 'public, max-age=3600' );
-			return $r;
-		},
-	] );
-} );

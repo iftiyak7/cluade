@@ -46,6 +46,8 @@ add_filter( 'ngettext_woocommerce', function ( $text, $one, $many ) {
 	$words = [
 		'%s has been added to your cart.'   => '%s ব্যাগে রাখা হয়েছে।',
 		'%s have been added to your cart.'  => '%s ব্যাগে রাখা হয়েছে।',
+		'%1$s for %2$s item'                => '%1$s, %2$sটি পণ্য',
+		'%1$s for %2$s items'               => '%1$s, %2$sটি পণ্য',
 	];
 	return nr_front() ? ( $words[ $text ] ?? $text ) : $text;
 }, 20, 3 );
@@ -82,7 +84,27 @@ function nr_words() {
 		'You cannot add &quot;%s&quot; to the cart because the product is out of stock.' => '%s এখন স্টকে নেই।', 'You cannot add that amount of &quot;%1$s&quot; to the cart because there is not enough stock (%2$s remaining).' => '%1$s এতটা স্টকে নেই, আছে %2$sটা।', 'You cannot add that amount to the cart &mdash; we have %1$s in stock and you already have %2$s in your cart.' => 'স্টকে আছে %1$sটা, আপনার ব্যাগে আগেই %2$sটা আছে।', 'You can only have 1 %s in your cart.' => '%s একটাই নেওয়া যায়।', 'You cannot add another "%s" to your cart.' => '%s একটাই নেওয়া যায়।',
 		'Sorry, "%s" is not in stock. Please edit your cart and try again. We apologize for any inconvenience caused.' => 'দুঃখিত, %s এইমাত্র স্টক থেকে শেষ হয়ে গেছে। ব্যাগ থেকে বাদ দিয়ে আবার চেষ্টা করুন।', 'Sorry, we do not have enough "%1$s" in stock to fulfill your order (%2$s available). We apologize for any inconvenience caused.' => 'দুঃখিত, %1$s এতটা স্টকে নেই, আছে %2$sটা। ব্যাগে কমিয়ে আবার চেষ্টা করুন।', 'An item which is no longer available was removed from your cart.' => 'একটা পণ্য এখন আর নেই, তাই ব্যাগ থেকে বাদ গেছে।',
 		// অ্যাকাউন্ট
-		'Login' => 'লগইন', 'Log in' => 'লগইন করুন', 'Register' => 'অ্যাকাউন্ট খুলুন', 'Username or email address' => 'ই-মেইল', 'Username or email' => 'ই-মেইল', 'Email address' => 'ই-মেইল', 'Password' => 'পাসওয়ার্ড', 'Remember me' => 'মনে রাখুন', 'Lost your password?' => 'পাসওয়ার্ড ভুলে গেছেন?', 'Reset password' => 'নতুন পাসওয়ার্ড নিন', 'Dashboard' => 'শুরু', 'Orders' => 'অর্ডার', 'Downloads' => 'ডাউনলোড', 'Addresses' => 'ঠিকানা', 'Address' => 'ঠিকানা', 'Account details' => 'আমার তথ্য', 'Log out' => 'লগ আউট', 'Order' => 'অর্ডার', 'Date' => 'তারিখ', 'Status' => 'অবস্থা', 'Actions' => 'কাজ', 'View' => 'দেখুন', 'No order has been made yet.' => 'এখনো কোনো অর্ডার নেই।', 'Browse products' => 'দোকানে যান', 'Save changes' => 'সেভ করুন', 'Save address' => 'ঠিকানা সেভ করুন', 'First name' => 'নাম', 'Last name' => 'নামের শেষ অংশ', 'Phone' => 'মোবাইল নম্বর',
+		'Hello %1$s (not %1$s? <a href="%2$s">Log out</a>)' => 'আসসালামু আলাইকুম, %1$s। <a href="%2$s">লগ আউট</a>',
+		'Lost your password? Please enter your username or email address. You will receive a link to create a new password via email.' => 'যে মোবাইল নম্বর বা ই-মেইলে অ্যাকাউন্ট খুলেছেন সেটা লিখুন। নতুন পাসওয়ার্ড দেওয়ার লিংক ই-মেইলে পাঠাব।',
+		'Order #%1$s was placed on %2$s and is currently %3$s.' => 'অর্ডার %1$s, দিয়েছেন %2$s। এখন: %3$s।',
+		'Account details changed successfully.' => 'আপনার তথ্য সেভ হয়েছে।',
+		'Display name' => 'যে নামে দেখাবে',
+		'This will be how your name will be displayed in the account section and in reviews' => 'অ্যাকাউন্টে আর রিভিউতে এই নামটা দেখা যায়।',
+		'Password change' => 'পাসওয়ার্ড বদলানো',
+		'Current password (leave blank to leave unchanged)' => 'এখনকার পাসওয়ার্ড (না বদলালে খালি রাখুন)',
+		'New password (leave blank to leave unchanged)' => 'নতুন পাসওয়ার্ড (না বদলালে খালি রাখুন)',
+		'Confirm new password' => 'নতুন পাসওয়ার্ড আরেকবার',
+		'Required' => 'লাগবে',
+		'Password reset email has been sent.' => 'পাসওয়ার্ড বদলের ই-মেইল পাঠানো হয়েছে।',
+		'Invalid username or email.' => 'এই নম্বর বা ই-মেইলে কোনো অ্যাকাউন্ট নেই।',
+		'Your current password is incorrect.' => 'এখনকার পাসওয়ার্ডটা ঠিক হয়নি।',
+		'New passwords do not match.' => 'নতুন পাসওয়ার্ড দুটো এক হয়নি।',
+		'Please fill out all password fields.' => 'পাসওয়ার্ডের সব ঘর পূরণ করুন।',
+		'Please enter your current password.' => 'এখনকার পাসওয়ার্ডটা লিখুন।',
+		'Are you sure you want to log out? <a href="%s">Confirm and log out</a>' => 'লগ আউট করবেন? <a href="%s">হ্যাঁ, লগ আউট করুন</a>',
+		'From your account dashboard you can view your <a href="%1$s">recent orders</a>, manage your <a href="%2$s">shipping and billing addresses</a>, and <a href="%3$s">edit your password and account details</a>.' => 'এখানে আপনার <a href="%1$s">অর্ডার</a> দেখতে আর <a href="%3$s">নাম ও পাসওয়ার্ড</a> বদলাতে পারবেন।',
+		'From your account dashboard you can view your <a href="%1$s">recent orders</a>, manage your <a href="%2$s">billing address</a>, and <a href="%3$s">edit your password and account details</a>.' => 'এখানে আপনার <a href="%1$s">অর্ডার</a> দেখতে আর <a href="%3$s">নাম ও পাসওয়ার্ড</a> বদলাতে পারবেন।',
+		'Login' => 'লগইন', 'Log in' => 'লগইন করুন', 'Register' => 'অ্যাকাউন্ট খুলুন', 'Username or email address' => 'মোবাইল নম্বর বা ই-মেইল', 'Username or email' => 'মোবাইল নম্বর বা ই-মেইল', 'Email address' => 'ই-মেইল', 'Password' => 'পাসওয়ার্ড', 'Remember me' => 'মনে রাখুন', 'Lost your password?' => 'পাসওয়ার্ড ভুলে গেছেন?', 'Reset password' => 'নতুন পাসওয়ার্ড নিন', 'Dashboard' => 'শুরু', 'Orders' => 'অর্ডার', 'Downloads' => 'ডাউনলোড', 'Addresses' => 'ঠিকানা', 'Address' => 'ঠিকানা', 'Account details' => 'আমার তথ্য', 'Log out' => 'লগ আউট', 'Order' => 'অর্ডার', 'Date' => 'তারিখ', 'Status' => 'অবস্থা', 'Actions' => 'কাজ', 'View' => 'দেখুন', 'No order has been made yet.' => 'এখনো কোনো অর্ডার নেই।', 'Browse products' => 'দোকানে যান', 'Save changes' => 'সেভ করুন', 'Save address' => 'ঠিকানা সেভ করুন', 'First name' => 'নাম', 'Last name' => 'নামের শেষ অংশ', 'Phone' => 'মোবাইল নম্বর',
 		// অর্ডারের অবস্থা
 		'Pending payment' => 'টাকা বাকি', 'Processing' => 'তৈরি হচ্ছে', 'On hold' => 'অপেক্ষায়', 'Completed' => 'পৌঁছে গেছে', 'Cancelled' => 'বাতিল', 'Refunded' => 'টাকা ফেরত', 'Failed' => 'হয়নি',
 		// অর্ডার খোঁজা

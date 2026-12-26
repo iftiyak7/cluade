@@ -68,9 +68,10 @@ function nr_charge_line() {
 	return 'যশোর শহরে ' . nr_charge( 'charge_in' ) . ', সারা দেশে ' . nr_charge( 'charge_out' );
 }
 /** Customize-এর ঘরে শুধু "৳" থেকে গেলে বা খালি হয়ে গেলে আগের চার্জটাই দেখায়, আধখানা দাম না। */
-function nr_charge( $k ) {
+function nr_charge( $k, $rule = true ) {
 	$v = trim( nr_opt( $k ) );
-	return preg_match( '/[\p{L}\p{N}]/u', $v ) ? $v : nr_defaults()[ $k ];
+	$v = preg_match( '/[\p{L}\p{N}]/u', $v ) ? $v : nr_defaults()[ $k ];
+	return $rule && function_exists( 'nr_free_words' ) ? nr_free_words( $k, $v ) : $v;
 }
 function nr_days() {
 	return nr_digits( nr_opt( 'refund_days' ) ) . ' দিন';

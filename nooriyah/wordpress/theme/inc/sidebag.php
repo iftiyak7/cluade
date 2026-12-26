@@ -49,7 +49,7 @@ function nr_bag_html( $gone = '', $fresh = false, $empty = false ) {
 		$html .= '<section class="bag-more"><h3>' . ( $none ? nr_t( 'বেশি বিক্রি হয়', 'Best sellers' ) : nr_t( 'এগুলোও নিতে পারেন', 'You may also like' ) ) . '</h3><ul>';
 		foreach ( $ideas as $i ) {
 			$s     = $i['sizes'][ $i['pick'] ];
-			$html .= '<li><a class="cpic' . ( nr_pic( $s )[3] ? '' : ' photo' ) . '" href="' . esc_url( $s['url'] ) . '" tabindex="-1" aria-hidden="true">' . nr_pic_html( $s ) . '</a><a class="pname" href="' . esc_url( $s['url'] ) . '">' . esc_html( $i['name'] ) . '</a>' . nr_price( $s ) . nr_add_button( $i, $s ) . '</li>';
+			$html .= '<li' . ( $i['warm'] ? ' data-warm' : '' ) . '><a class="cpic' . ( nr_pic( $s )[3] ? '' : ' photo' ) . '" href="' . esc_url( $s['url'] ) . '" tabindex="-1" aria-hidden="true">' . nr_pic_html( $s ) . '</a><a class="pname" href="' . esc_url( $s['url'] ) . '">' . esc_html( $i['name'] ) . '</a>' . nr_price( $s ) . nr_add_button( $i, $s ) . '</li>';
 		}
 		$html .= '</ul></section>';
 	}
@@ -58,7 +58,7 @@ function nr_bag_html( $gone = '', $fresh = false, $empty = false ) {
 		$cut   = (float) $cart->get_discount_total() + ( $cart->display_prices_including_tax() ? (float) $cart->get_discount_tax() : 0 );
 		$html .= '<div class="bag-foot"><p class="bag-sum"><span>' . nr_t( 'পণ্যের দাম', 'Subtotal' ) . '</span><b>' . nr_taka( round( (float) $cart->get_displayed_subtotal() ) ) . '</b></p>'
 			. ( $cut > 0 ? '<p class="bag-cut"><span>' . nr_t( 'কুপনে ছাড়', 'Coupon discount' ) . '</span><b>−' . nr_taka( round( $cut ) ) . '</b></p>' : '' )
-			. '<p class="bag-ship">' . nr_icon( 'truck' ) . '<span>ডেলিভারি ' . esc_html( nr_charge_line() ) . '</span></p>'
+			. '<p class="bag-ship">' . nr_icon( 'truck' ) . '<span>ডেলিভারি ' . esc_html( nr_charge_now( round( (float) $cart->get_displayed_subtotal() ) ) ) . '</span></p>'
 			. '<a class="btn btn-main" href="' . esc_url( wc_get_checkout_url() ) . '" data-bag-go>' . nr_t( 'অর্ডার করুন', 'Place order' ) . '</a>'
 			. '<button class="bag-on" type="button" data-close>' . nr_t( 'আরও কিনুন', 'Keep shopping' ) . '</button></div>';
 	}

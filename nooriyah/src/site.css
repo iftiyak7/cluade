@@ -210,11 +210,15 @@ h3 { font-size: var(--text-title); line-height: 1.35; font-weight: 600; }
 .foot address span { min-width: 0; overflow-wrap: anywhere; }
 .foot address .icon { flex: none; width: 22px; height: 22px; color: var(--color-lime); }
 .foot :is(.foot-col, address) a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.foot small, .foot address > :last-child { padding-inline-end: 76px; }
 .foot small { display: block; padding-block-start: var(--space-md); font-size: var(--text-sm); color: var(--color-on-deep-2); }
 
 /* ── bottom bars on phones ────────────────── */
 /* ── পাশের বয়াম: ভাসমান ব্যাগ ─────────────── */
-.jar { --dy: 0px; --full: 0; position: fixed; z-index: var(--z-sticky); inset-inline-end: 0; top: calc(50% - 54px); display: grid; justify-items: center; padding-inline: var(--space-2xs) 6px; color: var(--color-white); text-decoration: none; transform: translateY(var(--dy)); transition: transform var(--dur-long) var(--ease-out); -webkit-tap-highlight-color: transparent; }
+.jar { --full: 0; position: fixed; z-index: var(--z-sticky); inset-inline-end: 0; inset-block-end: calc(var(--bar-height) + var(--safe)); display: grid; justify-items: center; padding-inline: var(--space-2xs) 6px; color: var(--color-white); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+/* ফোনে নিচের বারটাই বয়ামের তাক। পণ্যের পেজে বারটা একটু উঁচু। */
+body:has(.buybar) .jar { --bar-height: 72px; }
+@media (max-height: 37.5rem) { .jar { transform: scale(0.82); transform-origin: 100% 100%; } }
 .jar-lid { position: relative; z-index: var(--z-base); width: 48px; height: 12px; border-radius: 5px 5px 3px 3px; background: linear-gradient(var(--color-lime) 58%, var(--color-lime-deep) 58%); transform-origin: 100% 100%; transition: transform var(--dur-short) var(--ease-out); }
 .jar-glass { position: relative; display: block; min-width: 70px; height: 86px; box-sizing: border-box; border: 2px solid var(--color-brand); border-radius: 15px 15px 11px 11px; background: var(--color-cream-2); box-shadow: 0 8px 18px -6px var(--color-scrim); overflow: clip; }
 .jar-honey { position: absolute; inset-block-end: 0; inset-inline-start: 0; width: 200%; height: 100%; fill: var(--color-gold); transform: translateY(calc(100% - var(--full) * 1%)); transition: transform 700ms var(--ease-out); }
@@ -223,11 +227,13 @@ h3 { font-size: var(--text-title); line-height: 1.35; font-weight: 600; }
 .jar-n .icon { width: 16px; height: 16px; }
 .jar-tag b { font-size: 1.0625rem; font-weight: 800; line-height: 1.2; }
 .jar-shelf { justify-self: end; width: calc(100% + 6px); height: 6px; margin-inline-end: -6px; border-radius: 3px 0 0 3px; background: var(--color-shelf); }
-.jar.catch .jar-lid { animation: jar-lid 900ms var(--ease-out); }
-.jar.catch .jar-honey { transition-delay: 480ms; animation: jar-wave 1100ms 480ms var(--ease-in-out); }
-.jar.catch .jar-glass { animation: jar-land 420ms 560ms var(--ease-out); }
-.fly { position: fixed; z-index: var(--z-modal); max-width: none; object-fit: contain; pointer-events: none; }
-@keyframes jar-lid { 0%, 100% { transform: none; } 22%, 66% { transform: translate(5px, -12px) rotate(38deg); } }
+.jar.catch .jar-lid { animation: jar-lid 1s var(--ease-out); }
+.jar.catch .jar-honey { transition-delay: var(--late, 560ms); animation: jar-wave 1100ms 560ms var(--ease-in-out); }
+.jar.catch .jar-glass { animation: jar-land 460ms 600ms var(--ease-out); }
+/* যে ছবিটা সরু হয়ে ব্যাগে ঢোকে: ফালিগুলোর মাপ আর জায়গা script দেয় */
+.fly { position: fixed; inset: 0; z-index: var(--z-modal); pointer-events: none; }
+.fly * { position: absolute; max-width: none; overflow: hidden; transform-origin: 0 0; }
+@keyframes jar-lid { 0%, 100% { transform: none; } 20%, 72% { transform: translate(5px, -12px) rotate(38deg); } }
 @keyframes jar-wave { 0%, 100% { translate: 0; } 50% { translate: -25% 0; } }
 @keyframes jar-land { 0%, 100% { transform: none; } 40% { transform: scale(1.05, 0.94); } }
 @media (hover: hover) { .jar:hover .jar-lid { transform: translate(3px, -5px) rotate(16deg); } }
@@ -417,6 +423,14 @@ dialog::backdrop { background: var(--color-scrim); }
 .hits b { display: block; font-size: 1.0625rem; line-height: 1.35; }
 .hits i { font-style: normal; color: var(--color-muted); font-size: var(--text-sm); }
 .hits .hp { font-weight: 600; white-space: nowrap; }
+.past { padding: var(--space-sm) var(--space-md); }
+.past p { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); color: var(--color-muted); }
+.past p b { font-weight: 600; }
+.past p button { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--color-brand); font: inherit; font-weight: 600; cursor: pointer; }
+.past ul { list-style: none; margin: 0; padding: 0; }
+.past li button { display: flex; align-items: center; gap: var(--space-sm); width: 100%; min-height: 48px; padding: 0; border: 0; border-block-start: 1px solid var(--color-rule); background: transparent; color: var(--color-ink); font: inherit; font-size: 1.0625rem; text-align: start; overflow-wrap: anywhere; cursor: pointer; }
+.past li button::before { content: ""; flex: none; width: 20px; height: 20px; background: var(--color-brand); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2'/%3E%3C/svg%3E") center / contain no-repeat; }
+.past li button:hover { color: var(--color-brand); }
 .nohit { padding: var(--space-lg); line-height: 1.6; }
 .menu { width: min(340px, 88%); height: 100dvh; max-height: none; margin: 0 0 0 auto; }
 .menu .search-top { justify-content: space-between; }
@@ -493,6 +507,8 @@ dialog::backdrop { background: var(--color-scrim); }
 /* ── desktop ──────────────────────────────── */
 @media (min-width: 60rem) {
   .thumbbar, .buybar { display: none; }
+  .jar { inset-block: calc(50% - 54px) auto; }
+  .foot small, .foot address > :last-child { padding-inline-end: 0; }
   .btn { min-height: 52px; padding-inline: var(--space-lg); font-size: 1.125rem; }
   .top-in { gap: var(--space-lg); }
   .logo img { height: 60px; }

@@ -28,7 +28,32 @@
   const url = (name) => NR.ajax.replace('%%endpoint%%', name);
   const KEY = 'nooriyah-bag';
   // @use jar
+  // ── আর কত কিনলে ডেলিভারি ফ্রি (inc/freeship.php) ──
+  // পণ্যের পেজে (data-one) যেটা দেখছেন সেটা নিলে কোথায় পৌঁছাবেন তা-ও ধরে
+  let worth = 0; let extra = 0;
+  const paintRoads = () => $$('[data-road]').forEach((road) => {
+    // বন্ধ ব্যাগের পথটা খোলার পরে আঁকা হয়, তাতে গাড়ির এগোনোটা চোখে পড়ে
+    if (road.closest('dialog:not([open])')) return;
+    const more = 'one' in road.dataset ? extra : 0;
+    const all = worth + more;
+    const stops = $$('li', road).map((li) => ({ li, at: Number(li.dataset.at), to: li.dataset.to, x: Number(li.style.getPropertyValue('--at')) }));
+    const n = stops.findIndex((s) => all < s.at);
+    const next = stops[n]; const got = stops.filter((s) => all >= s.at).pop(); const from = got ? { at: got.at, x: got.x + 0.09 } : { at: 0, x: 0 }; // সীমা পেরোলে গাড়ি ঘরটার একটু সামনে, নইলে টিক চিহ্ন ঢাকা পড়ত
+    road.style.setProperty('--go', next ? from.x + ((next.x - from.x) * (all - from.at)) / (next.at - from.at) : 1);
+    stops.forEach((s) => s.li.classList.toggle('got', all >= s.at));
+    const p = $('p', road);
+    road.words ??= p.textContent;
+    if (!all) { p.textContent = road.words; return; }
+    const left = next && el('b', { textContent: taka(next.at - all) });
+    const now = got && worth < got.at;
+    const free = got && t(`${now ? 'এটা নিলেই ' : ''}${got.to} ডেলিভারি ফ্রি${next ? '। ' : ''}`, `${now ? 'With this, free' : 'Free'} delivery ${got.to}${next ? '. ' : ''}`);
+    if (!next) p.replaceChildren(free);
+    else if (got) p.replaceChildren(free, ...(EN ? [left, ` more for ${next.to}`] : ['আর ', left, ` কিনলে ${next.to} ফ্রি`]));
+    else p.replaceChildren(...(EN ? [more ? 'With this, ' : '', left, ` more for free delivery ${next.to}`] : [more ? 'এটা নিলে আর ' : 'আর ', left, ` কিনলেই ${next.to} ডেলিভারি ফ্রি`]));
+  });
   const paintCount = (n, sum = 0) => {
+    worth = Number(sum) || 0;
+    paintRoads();
     $$('.nr-count').forEach((c) => { c.textContent = bn(n); c.dataset.n = n; c.dataset.sum = sum; });
     paintJar(n, sum);
     const many = side && $('[data-bag-n]', side);
@@ -184,30 +209,47 @@
     addEventListener('pagehide', () => { if (later) send(); });
     addEventListener('pageshow', (e) => { if (e.persisted) { $('[data-bag-go]', side)?.classList.remove('loading'); if (side.open) load(); } });
 
-    const open = (id) => {
+    // যেখানে ছবিটা ঢুকল বা যেটায় চাপলেন, ব্যাগটা সেখান থেকেই বড় হয়ে খোলে, বন্ধ হলে সেখানেই ফেরে
+    const open = (id, at) => {
       said('');
       if (id) y = 0;
       load();
       // কম্পিউটারে scrollbar সরে গেলে পেজ যেন পাশে না লাফায়
-      if (!side.open) { document.documentElement.style.setProperty('--bar', `${innerWidth - document.documentElement.clientWidth}px`); side.showModal(); }
+      if (!side.open) {
+        const z = at?.getBoundingClientRect();
+        if (z?.width) { side.style.setProperty('--from-x', `${innerWidth - z.left - z.width / 2}px`); side.style.setProperty('--from-y', `${z.top + z.height / 2}px`); }
+        document.documentElement.style.setProperty('--bar', `${innerWidth - document.documentElement.clientWidth}px`);
+        side.showModal();
+        void side.offsetWidth;
+        paintRoads();
+      }
       const l = id && lines().find((o) => o.dataset.id === String(id));
-      if (l) { l.classList.add('just'); l.scrollIntoView({ block: 'nearest' }); }
+      if (l) { l.classList.add('just'); l.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); }
     };
     document.addEventListener('pointerover', (e) => { if (e.target.closest?.('[data-bag-link]')) load(); });
     document.addEventListener('click', (e) => {
-      if (!e.target.closest('[data-bag-link]') || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const at = e.target.closest('[data-bag-link]');
+      if (!at || e.ctrlKey || e.metaKey || e.shiftKey) return;
       e.preventDefault();
-      open();
+      open(0, at);
     });
     return { open, dress, auto: 'auto' in side.dataset };
   })();
-  /** রাখা হলে: পাশের ব্যাগ খোলে, আর সেটা বন্ধ থাকলে ছবিটা উড়ে বয়ামে পড়ে। */
-  const show = (b, id) => { if (bag?.auto) setTimeout(() => bag.open(id)); else dropIn(b); };
+  /** চাপার সাথে সাথেই ছবি রওনা দেয়, server-এর উত্তরের জন্য বসে থাকে না। ছবি নামার পরেও উত্তর না এলে ব্যাগটা Mac-এর Dock-এর মতো লাফায়। */
+  const launch = (b) => {
+    const inside = side?.open && side.contains(b);
+    b.nest = inside ? $('[data-bag-n]:not([hidden])', side) || $('h2', side) : nest();
+    b.flight = dropIn(b, b.nest, inside ? side : document.body).then(() => b.nest?.classList.toggle('hop', b.classList.contains('loading')));
+  };
+  /** রাখা হলে পাশের ব্যাগ খোলে, আর খোলা থাকলে নতুন লাইনটা দেখায়। */
+  const show = (b, id) => { if (bag?.auto || side?.contains(b)) setTimeout(() => bag.open(id, b.nest)); };
   count();
   addEventListener('pageshow', (e) => { if (e.persisted) count(); });
 
-  const done = (b) => {
+  const done = async (b) => {
     if (!b?.classList.contains('add')) return;
+    await b.flight;
+    b.nest?.classList.remove('hop');
     show(b, b.dataset.product_id);
     b.classList.add('done');
     clearTimeout(b.t);
@@ -218,12 +260,14 @@
   /** WooCommerce-এর নিজের দরজা দিয়েই রাখে, তাই স্টক, Pixel আর অন্য প্লাগইনের নিয়ম আগের মতোই চলে। */
   const put = async (data, b) => {
     const $b = jq() ? jq()(b) : null;
-    if ($b) jq()(document.body).trigger('adding_to_cart', [$b, Object.fromEntries(data)]);
     b.classList.add('loading');
+    launch(b);
+    if ($b) jq()(document.body).trigger('adding_to_cart', [$b, Object.fromEntries(data)]);
     try {
       const d = await (await fetch(url('add_to_cart'), { method: 'POST', body: data })).json();
       if (d.error) { location.href = d.product_url || location.href; return false; }
       if (NR.go) { location.href = NR.go; return false; }
+      await b.flight;
       // WooCommerce-এর নিজের script পেজে থাকলে টুকরো সে-ই বসায়। দুবার বসালে Pixel-এর AddToCart-ও দুবার যেত।
       const was = $('.nr-count');
       if ($b) jq()(document.body).trigger('added_to_cart', [d.fragments, d.cart_hash, $b]);
@@ -233,6 +277,7 @@
       return null;
     } finally {
       b.classList.remove('loading');
+      b.nest?.classList.remove('hop');
     }
   };
   const wooHas = () => jq() && window.wc_add_to_cart_params;
@@ -264,36 +309,44 @@
   // ── খোঁজা ──────────────────────────────────
   // @use find
   const search = $('#search');
-  let index = null;
+  let index = null; let asking = false;
   const load = async () => {
-    if (index) return;
-    try {
-      index = (await (await fetch(NR.index)).json()).map((p) => ({ p, text: norm(`${p.n} ${p.f} ${p.c}`) }));
-    } catch { index = null; }
+    if (index || asking) return;
+    asking = true;
+    // তৈরি ফাইলটা আগে, সেটা না থাকলে WordPress-এর কাছ থেকে
+    for (const from of [NR.index, NR.rest]) {
+      try { if (from && !index) index = (await (await fetch(from)).json()).map((p) => ({ p, gone: p.g, terms: terms(p.b, p.f, p.s) })); } catch { index = null; }
+    }
+    asking = false;
     if (search.open) paintHits();
   };
   const paintHits = () => {
-    if (!index) return;
-    const q = $('#q').value;
-    const hits = find(q, index);
+    const q = $('#q').value.trim();
+    paintPast();
+    $('#finding').hidden = !q || !!index;
+    const hits = q && index ? find(q, index) : [];
     $('#hits').replaceChildren(...hits.map(({ p }) => el('li', {}, el('a', { href: p.u },
       el('span', { className: p.cut ? 'pic' : 'pic photo' }, el('img', { src: p.i, alt: '', loading: 'lazy' })),
       el('span', {}, el('b', { textContent: p.n }), el('i', { textContent: p.g ? t('এখন স্টকে নেই', 'Out of stock now') : p.c })),
       el('span', { className: 'hp', textContent: p.p })))));
-    $('#nohit').hidden = hits.length > 0;
-    $('#hit-count').textContent = q ? t(`${bn(hits.length)}টি পণ্য পাওয়া গেছে`, `${hits.length} product${hits.length === 1 ? '' : 's'} found`) : '';
+    $('#nohit').hidden = !q || !index || hits.length > 0;
+    $('#hit-count').textContent = q && index ? t(`${bn(hits.length)}টি পণ্য পাওয়া গেছে`, `${hits.length} product${hits.length === 1 ? '' : 's'} found`) : '';
   };
   $$('[data-open]').forEach((b) => b.addEventListener('click', (e) => {
     e.preventDefault();
     const d = $(`#${b.dataset.open}`);
     d.showModal();
-    if (d === search) { load(); paintHits(); $('#q').select(); }
+    if (d === search) { $('#q').value = ''; load(); paintHits(); $('#q').focus(); }
   }));
   $('[data-open="search"]')?.addEventListener('pointerdown', load);
   $$('dialog.search, dialog.menu, dialog.sidebag').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); }));
-  $('#q')?.addEventListener('input', paintHits);
+  // নেট কেটে গিয়ে তালিকা না এসে থাকলে লিখতে লিখতে আবার চায়
+  $('#q')?.addEventListener('input', () => { load(); paintHits(); });
+  $('#hits')?.addEventListener('click', (e) => { if (e.target.closest('a')) searched($('#q').value); });
+  search?.addEventListener('close', () => { if ($('#hits a')) searched($('#q').value); });
   $('#search-form')?.addEventListener('submit', (e) => {
     const q = $('#q').value.trim();
+    searched(q);
     const hits = index && q ? find(q, index) : null;
     if (!q) e.preventDefault();
     else if (hits?.length === 1) { e.preventDefault(); $('#hits a').click(); }
@@ -369,6 +422,8 @@
       const many = [d.label, q > 1 ? t(`${bn(q)}টি`, `${q} pcs`) : ''].filter(Boolean).join(', ');
       $('.now').replaceChildren(line(q > 1 ? t(`${many}, প্রতিটি ${taka(d.price)}`, `${many}, ${taka(d.price)} each`) : d.label));
       $('[data-bb]')?.replaceChildren(line(many));
+      extra = Number(d.price) * q || 0;
+      paintRoads();
       const wa = $('[data-wa-one]', buy);
       const full = `${buy.dataset.name}${d.label ? ` (${d.label})` : ''}`;
       if (wa) wa.href = NR.wa + encodeURIComponent('pre' in buy.dataset
@@ -380,6 +435,8 @@
     // নিচের বারের বোতাম আসল বোতামটাই চাপে, যাতে Pixel আর Modern Cart ওটাকে চেনে
     $('[data-buy-now]')?.addEventListener('click', (e) => { e.preventDefault(); $('.single_add_to_cart_button', buy).click(); });
     const added = (id) => {
+      extra = 0;
+      paintRoads();
       show($('.single_add_to_cart_button', buy), id);
       const href = NR.order || NR.cart;
       $('.said', buy).replaceChildren(t('ব্যাগে রাখা হয়েছে। ', 'Added to cart. '), el('a', { href, textContent: t('ব্যাগ দেখুন', 'View cart') }));
@@ -426,6 +483,7 @@
   // ── WooCommerce-এর নিজের পাতা: ব্যাগ আর চেকআউট ──
   if (jq()) {
     const body = jq()(document.body);
+    body.on('adding_to_cart', (e, $b) => { if (wooHas() && $b?.[0]?.matches('.ajax_add_to_cart')) launch($b[0]); });
     body.on('added_to_cart', (e, fragments, hash, $b) => { if (wooHas()) done($b?.[0]); });
     // Modern Cart-এর মতো প্লাগইন নিজে ব্যাগ বদলালে গোনাটা মিলিয়ে নেওয়া
     body.on('wc_fragments_refreshed wc_fragments_loaded removed_from_cart', () => counted());
@@ -536,4 +594,22 @@
       });
     }
   }
+
+  // ── পয়েন্ট: কতটা ব্যবহার করবেন সেটা লিখলে বোতামে টাকাটা বদলায়, চাপলে WooCommerce-এর হিসাবের সাথেই যায় ──
+  const points = (i) => {
+    const typed = Number(i.value.replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/\D/g, '')) || 0;
+    const { x, tk, min, max } = Object.fromEntries(Object.entries(i.dataset).map(([k, v]) => [k, Number(v)]));
+    const n = Math.max(min, Math.min(max, Math.floor(typed / x) * x));
+    return [n, (n / x) * tk];
+  };
+  document.addEventListener('input', (e) => { if (e.target.matches('.nr-pts-use input')) $('span', e.target.parentElement).textContent = taka(points(e.target)[1]); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.nr-pts-use input')) { e.preventDefault(); e.target.nextElementSibling.click(); } });
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-points]');
+    if (!b || !window.jQuery) return;
+    const box = b.closest('.nr-pts');
+    $('[name="nr_points"]', box).value = b.dataset.points || points($('.nr-pts-use input', box))[0];
+    b.disabled = true;
+    window.jQuery(document.body).trigger('update_checkout', { update_shipping_method: false });
+  });
 }

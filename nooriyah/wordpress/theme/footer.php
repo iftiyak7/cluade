@@ -42,6 +42,9 @@ $nr_seen = array_map( 'untrailingslashit', array_column( $nr_info, 0 ) );
 $nr_help = array_filter( array_merge( nr_links( [ 'verify', 'returns' ] ), function_exists( 'nr_cart_url' ) ? [ [ nr_cart_url(), 'Your cart' ] ] : [] ), function ( $l ) use ( $nr_seen ) {
 	return ! in_array( untrailingslashit( $l[0] ), $nr_seen, true );
 } );
+if ( function_exists( 'nr_points' ) && nr_points()['on'] ) {
+	$nr_help[] = [ nr_account_url(), 'My account and points' ];
+}
 $nr_help[] = [ nr_wa( 'আসসালামু আলাইকুম, একটা কথা জানতে চাই।' ), 'Ask on WhatsApp' ];
 ?>
 <footer class="foot" lang="en">
@@ -81,7 +84,7 @@ $nr_help[] = [ nr_wa( 'আসসালামু আলাইকুম, একট
 <?php elseif ( function_exists( 'nr_ordering' ) && nr_ordering() ) : ?>
 <div class="buybar orderbar"><p><small>মোট</small><?php echo nr_order_sum(); // phpcs:ignore ?></p><button class="btn btn-main" type="button" data-order>অর্ডার করুন</button></div>
 <?php else : ?>
-<nav class="thumbbar"aria-label="দ্রুত মেনু">
+<nav class="thumbbar" aria-label="দ্রুত মেনু">
 	<a href="<?php echo esc_url( home_url( '/' ) ); ?>"<?php echo is_front_page() ? ' aria-current="page"' : ''; ?>><?php echo nr_icon( 'home' ); // phpcs:ignore ?>হোম</a>
 	<a href="<?php echo esc_url( nr_shop_url() ); ?>"<?php echo function_exists( 'is_woocommerce' ) && is_woocommerce() ? ' aria-current="page"' : ''; ?>><?php echo nr_icon( 'shelf' ); // phpcs:ignore ?>দোকান</a>
 	<a href="<?php echo esc_url( nr_cart_url() ); ?>"<?php echo function_exists( 'is_cart' ) && ( is_cart() || is_checkout() ) ? ' aria-current="page"' : ''; ?> data-bag-link><?php echo nr_icon( 'bag' ); // phpcs:ignore ?>ব্যাগ<span class="count nr-count" data-n="0">০</span></a>
@@ -89,14 +92,14 @@ $nr_help[] = [ nr_wa( 'আসসালামু আলাইকুম, একট
 	<button type="button" data-open="menu"><?php echo nr_icon( 'menu' ); // phpcs:ignore ?>মেনু</button>
 </nav>
 <?php endif; ?>
-<?php if ( function_exists( 'is_cart' ) && ! is_cart() && ! is_checkout() ) : ?>
+<?php if ( function_exists( 'is_cart' ) && ! is_cart() && ! is_checkout() && ! is_account_page() ) : ?>
 <a class="jar" href="<?php echo esc_url( nr_cart_url() ); ?>" data-bag-link data-jar><?php echo nr_known( 'jar' ); // phpcs:ignore ?></a>
 <?php endif; ?>
 <?php if ( function_exists( 'nr_side_here' ) && nr_side_here() ) : ?>
 <dialog class="sidebag" id="sidebag" aria-labelledby="bag-h"<?php echo nr_opt( 'side_open' ) ? ' data-auto' : ''; ?>>
 	<div class="bag-head"><h2 id="bag-h">আপনার ব্যাগ</h2><span class="bag-n" data-bag-n hidden></span><button class="tool" type="button" data-close aria-label="বন্ধ করুন"><?php echo nr_icon( 'x' ); // phpcs:ignore ?></button></div>
 	<p class="bag-said" role="alert" hidden></p>
-	<?php echo nr_bag_html( '', false, true ); // phpcs:ignore ?>
+	<?php echo nr_road() . nr_bag_html( '', false, true ); // phpcs:ignore ?>
 	<p class="bag-wait">ব্যাগ খুলছি…</p>
 	<p class="visually-hidden" role="status" data-say></p>
 </dialog>
@@ -107,7 +110,9 @@ $nr_help[] = [ nr_wa( 'আসসালামু আলাইকুম, একট
 		<input type="hidden" name="post_type" value="product">
 		<button class="tool" type="button" data-close aria-label="বন্ধ করুন"><?php echo nr_icon( 'x' ); // phpcs:ignore ?></button>
 	</form>
+	<div class="past" id="past" hidden><p><b>আগে যা খুঁজেছেন</b><button type="button" data-forget>মুছে দিন</button></p><ul></ul></div>
 	<ul class="hits" id="hits"></ul>
+	<p class="nohit" id="finding" hidden>খুঁজছি…</p>
 	<p class="nohit" id="nohit" hidden>এই নামে কিছু পেলাম না। WhatsApp-এ <?php echo esc_html( nr_opt( 'phone' ) ); ?> নম্বরে জিজ্ঞেস করুন, থাকলে বলে দেব।</p>
 	<p class="visually-hidden" role="status" id="hit-count"></p>
 </dialog>
@@ -117,6 +122,7 @@ $nr_help[] = [ nr_wa( 'আসসালামু আলাইকুম, একট
 		<li><a href="<?php echo esc_url( home_url( '/' ) ); ?>">হোম<?php echo nr_icon( 'right' ); // phpcs:ignore ?></a></li>
 		<?php echo nr_menu( 'primary', [ 'shop', 'verify', 'about', 'contact', 'returns' ], nr_icon( 'right' ) ); // phpcs:ignore ?>
 		<li><a href="<?php echo esc_url( nr_cart_url() ); ?>">আপনার ব্যাগ<?php echo nr_icon( 'right' ); // phpcs:ignore ?></a></li>
+		<?php echo function_exists( 'nr_points_link' ) ? nr_points_link( nr_icon( 'right' ) ) : ''; // phpcs:ignore ?>
 		<?php echo nr_has_english() ? '<li>' . nr_lang_link( '', nr_icon( 'right' ) ) . '</li>' : ''; // phpcs:ignore ?>
 	</ul>
 	<div class="menu-call"><a class="btn btn-main" href="<?php echo esc_url( nr_tel() ); ?>"><?php echo nr_icon( 'phone' ) . esc_html( nr_opt( 'phone' ) ); // phpcs:ignore ?></a><p>কল ধরি <?php echo esc_html( nr_opt( 'hours' ) ); ?></p></div>

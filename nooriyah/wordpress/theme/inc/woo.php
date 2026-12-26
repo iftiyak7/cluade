@@ -185,20 +185,26 @@ add_filter( 'woocommerce_checkout_posted_data', function ( $d ) {
 add_filter( 'woocommerce_order_needs_shipping_address', function ( $needs, $x, $order ) {
 	return $needs && nr_front() && ( ! $order->get_shipping_address_1() || $order->get_shipping_address_1() === $order->get_billing_address_1() ) ? false : $needs;
 }, 20, 3 );
+/** দোকানের এই তিনটা নাম WooCommerce-এ English-এ লেখা। অন্য নাম দিলে যা লেখা আছে তা-ই দেখায়। */
+function nr_ship_name( $name ) {
+	$bangla = [ 'inside jashore municipality' => 'যশোর শহরের ভেতরে', 'store pickup' => 'দোকান থেকে নিজে নেব', 'outside jashore city' => 'যশোরের বাইরে' ];
+	return nr_en() ? $name : ( $bangla[ strtolower( $name ) ] ?? $name );
+}
+add_filter( 'woocommerce_order_shipping_method', function ( $name ) {
+	return nr_front() ? nr_ship_name( trim( preg_replace( '/\s*\(\s*free\s*\)\s*$/i', '', $name ) ) ) : $name;
+} );
 add_filter( 'woocommerce_cart_shipping_method_full_label', function ( $html, $m ) {
 	$name = trim( preg_replace( '/\s*\(\s*free\s*\)\s*$/i', '', rtrim( $m->get_label(), ': ' ) ) );
 	$free = $m->cost <= 0;
-	if ( $free && $name === $m->get_label() && 'free_shipping' !== $m->get_method_id() && 'local_pickup' !== $m->get_method_id() ) {
+	if ( $free && ! nr_free()['on'] && $name === $m->get_label() && 'free_shipping' !== $m->get_method_id() && 'local_pickup' !== $m->get_method_id() ) {
 		return $html;
 	}
-	// দোকানের এই তিনটা নাম WooCommerce-এ English-এ লেখা। অন্য নাম দিলে যা লেখা আছে তা-ই দেখায়।
-	$bangla = [ 'inside jashore municipality' => 'যশোর শহরের ভেতরে', 'store pickup' => 'দোকান থেকে নিজে নেব', 'outside jashore city' => 'যশোরের বাইরে' ];
-	$name   = nr_en() ? $name : ( $bangla[ strtolower( $name ) ] ?? $name );
+	$name = nr_ship_name( $name );
 	return '<span>' . esc_html( $name ) . '</span>' . ( $free ? '<span class="free">' . nr_t( 'ফ্রি', 'Free' ) . '</span>' : wc_price( $m->cost ) );
 }, 20, 2 );
-/** ফোনে বাংলা সংখ্যা (০১৭...) লিখলেও অর্ডার আটকায় না। */
+/** বাংলা সংখ্যা (০১৭...) বা +880 দিয়ে লিখলেও অর্ডার আটকায় না, আর কুরিয়ারের জন্য নম্বরটা 01XXXXXXXXX হয়েই জমা হয়। */
 add_filter( 'woocommerce_process_checkout_field_billing_phone', function ( $v ) {
-	return strtr( (string) $v, array_combine( [ '০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯' ], range( '0', '9' ) ) );
+	return nr_phone( $v ) ?: nr_ascii( $v );
 } );
 add_filter( 'woocommerce_order_button_text', function () {
 	return nr_one_page() ? nr_t( 'অর্ডার করুন', 'Place order' ) : 'অর্ডার নিশ্চিত করুন';
@@ -226,46 +232,3 @@ add_action( 'woocommerce_thankyou', function ( $id ) {
 	echo '<div class="next"><h2>এরপর</h2><p>' . $text . '</p>'
 		. '<div class="acts"><a class="btn btn-main" href="' . esc_url( nr_wa( 'আসসালামু আলাইকুম, আমার অর্ডার নম্বর ' . nr_digits( $no ) . '।' ) ) . '">' . nr_known( 'wa' ) . 'অর্ডার নিয়ে কথা বলুন</a><a class="btn btn-line" href="' . esc_url( nr_shop_url() ) . '">আরও দেখুন</a></div></div>'; // phpcs:ignore
 }, 5 );
-
-/** খোঁজা, server-এ: বাংলা, English বা Banglish। নিয়মটা app.js-এর find()-এর মতোই। */
-function nr_find( $q ) {
-	$norm  = function ( $s ) {
-		return trim( preg_replace( '/[^\p{L}\p{M}\p{N}]+/u', ' ', mb_strtolower( class_exists( 'Normalizer' ) ? Normalizer::normalize( $s ) : $s ) ) );
-	};
-	$loose = function ( $s ) {
-		return preg_replace( '/(.)\1+/u', '$1', str_replace( 'h', '', preg_replace( '/[aeiou]/', '', preg_replace( '/ch|c/', 'k', str_replace( 'sh', 's', $s ) ) ) ) );
-	};
-	$words = array_filter( explode( ' ', $norm( $q ) ), 'strlen' );
-	$items = nr_items();
-	if ( ! $words ) {
-		return $items;
-	}
-	$cats = nr_cats();
-	$text = array_map( function ( $i ) use ( $norm, $cats ) {
-		return $norm( "{$i['name']} {$i['find']} " . ( $cats[ $i['cat'] ]['name'] ?? '' ) );
-	}, $items );
-	$pick = function ( $test ) use ( $items, $text, $words ) {
-		return array_filter( $items, function ( $key ) use ( $test, $text, $words ) {
-			foreach ( $words as $w ) {
-				if ( ! $test( $text[ $key ], $w ) ) {
-					return false;
-				}
-			}
-			return true;
-		}, ARRAY_FILTER_USE_KEY );
-	};
-	return $pick( function ( $t, $w ) {
-		return false !== strpos( $t, $w );
-	} ) ?: $pick( function ( $t, $w ) use ( $loose ) {
-		$l = $loose( $w );
-		foreach ( strlen( $l ) > 1 ? explode( ' ', $t ) : [] as $x ) {
-			$y = $loose( $x );
-			if ( 0 === strpos( $y, $l ) || ( strlen( $y ) > 1 && 0 === strpos( $l, $y ) && strlen( $l ) - strlen( $y ) < 2 ) ) {
-				return true;
-			}
-		}
-		return false;
-	} );
-}
-// পণ্য খুঁজে একটাই পেলে WooCommerce সোজা তার পেজে নেয়, সেটা নিজের খোঁজার নিয়মে চলুক
-add_filter( 'woocommerce_redirect_single_search_result', '__return_false' );

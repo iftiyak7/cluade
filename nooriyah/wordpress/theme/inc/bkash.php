@@ -24,12 +24,6 @@ add_filter( 'woocommerce_available_payment_gateways', function ( $all ) {
 	return $all;
 }, 20 );
 
-/** বাংলা সংখ্যা, ফাঁকা, +88 সব বাদ দিয়ে ১১ সংখ্যার মোবাইল। ঠিক না হলে ''। */
-function nr_mobile( $v ) {
-	$v = preg_replace( '/^(?:00)?88(?=01)/', '', preg_replace( '/\D/', '', nr_ascii( (string) $v ) ) );
-	return preg_match( '/^01[3-9]\d{8}$/', $v ) ? $v : '';
-}
-
 class NR_Bkash extends WC_Payment_Gateway {
 	public $number = '';
 	public $kind   = '';
@@ -43,7 +37,7 @@ class NR_Bkash extends WC_Payment_Gateway {
 		$this->init_form_fields();
 		$this->init_settings();
 		$this->title  = $this->get_option( 'title' );
-		$this->number = nr_mobile( $this->get_option( 'number' ) );
+		$this->number = nr_phone( $this->get_option( 'number' ) );
 		$this->kind   = 'payment' === $this->get_option( 'kind' ) ? 'Payment' : 'Send Money';
 		$this->extra  = $this->get_option( 'extra' );
 		add_action( "woocommerce_update_options_payment_gateways_{$this->id}", [ $this, 'process_admin_options' ] );
@@ -59,7 +53,7 @@ class NR_Bkash extends WC_Payment_Gateway {
 		];
 	}
 	public function validate_number_field( $key, $value ) { // phpcs:ignore
-		$n = nr_mobile( $value );
+		$n = nr_phone( $value );
 		if ( ! $n && '' !== trim( (string) $value ) ) {
 			WC_Admin_Settings::add_error( 'bKash নম্বর ঠিক নেই। 01 দিয়ে শুরু ১১ সংখ্যার নম্বর লিখুন।' );
 			return $this->get_option( 'number' );
@@ -98,7 +92,7 @@ class NR_Bkash extends WC_Payment_Gateway {
 			return sanitize_text_field( wp_unslash( $_POST[ $k ] ?? '' ) );
 		};
 		// phpcs:enable
-		return [ $raw( 'nr_bkash_from' ), nr_mobile( $raw( 'nr_bkash_from' ) ), strtoupper( preg_replace( '/[\s-]+/u', '', nr_ascii( $raw( 'nr_bkash_trx' ) ) ) ) ];
+		return [ $raw( 'nr_bkash_from' ), nr_phone( $raw( 'nr_bkash_from' ) ), strtoupper( preg_replace( '/[\s-]+/u', '', nr_ascii( $raw( 'nr_bkash_trx' ) ) ) ) ];
 	}
 	public function validate_fields() {
 		list( $typed, $from, $trx ) = $this->posted();

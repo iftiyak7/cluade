@@ -81,12 +81,12 @@ add_action( 'woocommerce_checkout_before_customer_details', function () {
 	if ( ! nr_ordering() ) {
 		return;
 	}
-	echo '<section class="nr-order"><h2 class="visually-hidden">' . nr_t( 'আপনার পণ্য', 'Your items' ) . '</h2>' . nr_order_lines() . '<div class="nr-sent" hidden></div>'; // phpcs:ignore
+	echo '<section class="nr-order"><h2 class="visually-hidden">' . nr_t( 'আপনার পণ্য', 'Your items' ) . '</h2>' . nr_order_lines() . nr_road() . '<div class="nr-sent" hidden></div>'; // phpcs:ignore
 	if ( wc_coupons_enabled() ) {
 		// ফোনে কুপনের ঘরটা চাইলে তবেই খোলে, যাতে নাম-ঠিকানা আগে চোখে পড়ে
 		echo '<button type="button" class="nr-coupon-open" data-coupon-open aria-expanded="false">' . nr_t( 'কুপন কোড আছে?', 'Have a coupon?' ) . '</button><div class="nr-coupon"><input type="text" class="input-text" autocomplete="off" autocapitalize="characters" aria-label="' . nr_t( 'কুপন কোড', 'Coupon code' ) . '" placeholder="' . nr_t( 'কুপন কোড', 'Coupon code' ) . '"><button type="button" class="button" data-coupon>' . nr_t( 'কুপন দিন', 'Apply' ) . '</button></div><div class="nr-coupon-said" role="status"></div>'; // phpcs:ignore
 	}
-	echo '</section>';
+	echo nr_points_box() . '</section>'; // phpcs:ignore
 }, 5 );
 add_action( 'wp', function () {
 	if ( nr_ordering() ) {
