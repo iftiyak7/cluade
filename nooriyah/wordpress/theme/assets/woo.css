@@ -389,7 +389,8 @@ html:has(.sidebag[open]) body { padding-inline-end: var(--bar, 0px); }
     .sidebag[open] { transform: scale(0.08, 0.05); opacity: 0; }
     .sidebag[open]::backdrop { opacity: 0; }
   }
-  .jar.hop > .jar-glass, [data-bag-link].hop > .icon, .bag-n.hop { animation: hop 600ms infinite; }
+  .jar { --late: 0ms; }
+  .jar.hop > :not(.jar-shelf), [data-bag-link].hop > .icon, .bag-n.hop { animation: hop 600ms infinite; }
   .jar.hop { animation: none; }
   .road-line i, .road-run { transition: transform 900ms 200ms var(--ease-in-out); }
   .road .got i { animation: got 520ms 900ms var(--ease-out) backwards; }
